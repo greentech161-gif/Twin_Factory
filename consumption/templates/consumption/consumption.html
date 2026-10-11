@@ -1,0 +1,106 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>استهلاك الطاقة</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Tahoma, Arial, sans-serif; background: #F3F6F4; margin: 0; padding: 24px; color: #10283A; }
+        .crumb { color: #63788A; font-size: 13px; margin-bottom: 16px; }
+        h1 { font-size: 20px; margin-bottom: 16px; }
+        .chips { display: flex; gap: 8px; margin-bottom: 20px; }
+        .chip { padding: 8px 18px; border-radius: 99px; border: 1px solid #E2EAE6; background: #fff; color: #10283A; text-decoration: none; font-size: 14px; }
+        .chip.active { background: #10283A; color: #fff; border-color: #10283A; }
+        .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+        .card { background: #fff; border: 1px solid #E2EAE6; border-radius: 14px; padding: 16px; }
+        .card small { color: #63788A; display: block; margin-bottom: 6px; }
+        .card strong { font-size: 22px; }
+        .chart-card { background: #fff; border: 1px solid #E2EAE6; border-radius: 14px; padding: 16px; margin-bottom: 24px; }
+        .chart-card h3 { margin: 0 0 16px 0; font-size: 15px; }
+        .search-box { margin-bottom: 12px; }
+        .search-box input { width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid #E2EAE6; box-sizing: border-box; font-size: 14px; }
+        .list-card { background: #fff; border: 1px solid #E2EAE6; border-radius: 14px; padding: 16px; }
+        .row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #E2EAE6; }
+        .row:last-child { border-bottom: none; }
+        .row .values { flex: 1; }
+        .bar-bg { background: #E2EAE6; border-radius: 8px; height: 8px; width: 100%; margin-top: 6px; max-width: 400px; }
+        .bar-fill { background: #22A05A; height: 8px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+    <div class="crumb">خط الدرفلة 1 ‹ درفلة صلب رقم 1 ‹ الاستهلاك</div>
+    <h1>استهلاك الطاقة</h1>
+
+    <div class="chips">
+        <a href="?period=day" class="chip {% if current_period == 'day' %}active{% endif %}">اليوم</a>
+        <a href="?period=week" class="chip {% if current_period == 'week' %}active{% endif %}">الأسبوع</a>
+        <a href="?period=month" class="chip {% if current_period == 'month' %}active{% endif %}">الشهر</a>
+    </div>
+
+    <div class="cards">
+        <div class="card"><small>الإجمالي</small><strong>{{ total_kwh }} kWh</strong></div>
+        <div class="card"><small>التكلفة التقديرية</small><strong>{{ total_cost }} ر.س</strong></div>
+        <div class="card"><small>المتوسط لكل فترة</small><strong>{{ avg_kwh }} kWh</strong></div>
+        <div class="card"><small>الأعلى استهلاكاً</small><strong>{{ top_reading.component_name|default:"—" }}</strong></div>
+    </div>
+
+    <div class="chart-card">
+        <h3>اتجاه الاستهلاك — آخر 7 أيام (kWh)</h3>
+        <canvas id="trendChart" height="80"></canvas>
+    </div>
+
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="ابحث عن مكوّن..." onkeyup="filterRows()">
+    </div>
+
+    <div class="list-card" id="readingsList">
+        {% for item in readings_with_percent %}
+        <div class="row component-row">
+            <div class="values">
+                <strong>{{ item.reading.consumption_kwh }} kWh</strong>
+                <div class="bar-bg"><div class="bar-fill" style="width: {{ item.percent }}%;"></div></div>
+            </div>
+            <div style="text-align: left;">
+                <span class="component-name">{{ item.reading.component_name }}</span><br>
+                <small style="color:#63788A">{{ item.reading.component_id }} — {{ item.percent }}% من الإجمالي — تغيّر {{ item.reading.change_percent }}%</small>
+            </div>
+        </div>
+        {% empty %}
+        <p>لا توجد بيانات لهذه الفترة.</p>
+        {% endfor %}
+    </div>
+
+    <script>
+        function filterRows() {
+            const q = document.getElementById('searchInput').value.trim();
+            document.querySelectorAll('.component-row').forEach(function(row) {
+                const name = row.querySelector('.component-name').textContent;
+                row.style.display = name.includes(q) ? 'flex' : 'none';
+            });
+        }
+
+        const ctx = document.getElementById('trendChart');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: {{ trend_labels|safe }},
+                datasets: [{
+                    label: 'إجمالي الاستهلاك اليومي',
+                    data: {{ trend_values|safe }},
+                    borderColor: '#22A05A',
+                    backgroundColor: 'rgba(34, 160, 90, 0.1)',
+                    fill: true,
+                    tension: 0.3,
+                }]
+            },
+            options: {
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: false } }
+            }
+        });
+    </script>
+
+</body>
+</html>
