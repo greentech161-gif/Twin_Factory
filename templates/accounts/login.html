@@ -1,0 +1,82 @@
+
+{% extends "accounts/base.html" %}
+
+{% block title %}تسجيل الدخول | منصة المصنع{% endblock %}
+
+{% block content %}
+<section class="auth-layout">
+    <div class="auth-intro">
+        <span class="eyebrow">INDUSTRIAL MANAGEMENT</span>
+        <h1>إدارة أذكى.<br>تشغيل أكثر كفاءة.</h1>
+        <p>
+            تابعي أداء المعدات وبيانات خطوط الإنتاج
+            من خلال منصة واحدة.
+        </p>
+
+        <div class="intro-stat">
+            <span class="stat-icon">✓</span>
+            <span>
+                <strong>بياناتك في مكان واحد</strong>
+                <small>وصول آمن حسب حسابك وصلاحياتك</small>
+            </span>
+        </div>
+    </div>
+
+    <div class="auth-card">
+        <div class="card-heading">
+            <span class="eyebrow">WELCOME BACK</span>
+            <h2>أهلًا بعودتك</h2>
+            <p>سجلي دخولك للمتابعة إلى حسابك.</p>
+        </div>
+
+        <form method="post" class="form-stack">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="form-errors">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="field">
+                <label for="{{ form.username.id_for_label }}">
+                    اسم المستخدم
+                </label>
+                {{ form.username }}
+                {{ form.username.errors }}
+            </div>
+
+            <div class="field">
+                <label for="{{ form.password.id_for_label }}">
+                    كلمة المرور
+                </label>
+                <div class="password-wrap">
+                    {{ form.password }}
+                    <button
+                        class="password-toggle"
+                        type="button"
+                        data-toggle-password
+                        data-target="{{ form.password.id_for_label }}"
+                        aria-label="إظهار كلمة المرور"
+                        aria-pressed="false">
+                        إظهار
+                    </button>
+                </div>
+                {{ form.password.errors }}
+            </div>
+
+            <button class="btn btn-primary btn-full" type="submit">
+                تسجيل الدخول
+                <span aria-hidden="true">←</span>
+            </button>
+        </form>
+
+        <p class="auth-switch">
+            ما عندك حساب؟
+            <a href="{% url 'accounts:register' %}">
+                أنشئي حسابًا جديدًا
+            </a>
+        </p>
+    </div>
+</section>
+{% endblock %}
