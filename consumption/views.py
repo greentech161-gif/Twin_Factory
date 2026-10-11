@@ -1,0 +1,45 @@
+from django.shortcuts import render
+from django.utils import timezone
+from datetime import timedelta
+from .models import ConsumptionReading
+
+
+def consumption_page(request):
+    period = request.GET.get('period', 'week')
+    readings = ConsumptionReading.objects.filter(period=period)
+
+    total_kwh = sum(r.consumption_kwh for r in readings)
+    total_cost = sum(r.cost_sar for r in readings)
+    count = readings.count()
+    avg_kwh = total_kwh / count if count > 0 else 0
+    top_reading = readings.order_by('-consumption_kwh').first()
+
+    readings_with_percent = []
+    for r in readings:
+        percent = (r.consumption_kwh / total_kwh * 100) if total_kwh > 0 else 0
+        readings_with_percent.append({'reading': r, 'percent': round(percent, 1)})
+
+    # بيانات رسم الاتجاه: إجمالي الاستهلاك اليومي لآخر 7 أيام
+    today = timezone.now().date()
+    day_names = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد']
+    trend_labels = []
+    trend_values = []
+    for day_offset in range(6, -1, -1):
+        day = today - timedelta(days=day_offset)
+        day_total = sum(
+            r.consumption_kwh for r in ConsumptionReading.objects.filter(period='day', date=day)
+        )
+        trend_labels.append(day_names[day.weekday()])
+        trend_values.append(round(day_total, 1))
+
+    context = {
+        'readings_with_percent': readings_with_percent,
+        'total_kwh': round(total_kwh, 1),
+        'total_cost': round(total_cost, 1),
+        'avg_kwh': round(avg_kwh, 1),
+        'top_reading': top_reading,
+        'current_period': period,
+        'trend_labels': trend_labels,
+        'trend_values': trend_values,
+    }
+    return render(request, 'consumption/consumption.html', context)
