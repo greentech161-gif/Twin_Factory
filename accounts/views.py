@@ -35,7 +35,7 @@ def register_view(request):
             login(request, user)
             messages.success(
                 request,
-                "تم إنشاء حسابك بنجاح، حياك الله!"
+                "تم إنشاء حسابك بنجاح!"
             )
             return redirect("accounts:profile")
 

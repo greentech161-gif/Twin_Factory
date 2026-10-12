@@ -6,9 +6,9 @@ from django.db import models
 class Profile(models.Model):
 
     class Role(models.TextChoices):
-        OPERATOR = "operator", "مشغلة"
-        LEADER = "leader", "قائدة"
-        ENGINEER = "engineer", "مهندسة G-Tech"
+        OPERATOR = "operator", "مشغل"
+        LEADER = "leader", "قائد"
+        ENGINEER = "engineer", "مهندس G-Tech"
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
