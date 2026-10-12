@@ -5,8 +5,12 @@ from .models import ConsumptionReading
 
 
 def consumption_page(request):
+    equipment_name = 'درفلة صلب رقم 1'
     period = request.GET.get('period', 'week')
-    readings = ConsumptionReading.objects.filter(period=period)
+
+    readings = ConsumptionReading.objects.filter(
+        period=period, equipment_name=equipment_name
+    )
 
     total_kwh = sum(r.consumption_kwh for r in readings)
     total_cost = sum(r.cost_sar for r in readings)
@@ -19,7 +23,7 @@ def consumption_page(request):
         percent = (r.consumption_kwh / total_kwh * 100) if total_kwh > 0 else 0
         readings_with_percent.append({'reading': r, 'percent': round(percent, 1)})
 
-    # بيانات رسم الاتجاه: إجمالي الاستهلاك اليومي لآخر 7 أيام
+    # بيانات رسم الاتجاه: إجمالي الاستهلاك اليومي لآخر 7 أيام، لنفس المعدة فقط
     today = timezone.now().date()
     day_names = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد']
     trend_labels = []
@@ -27,12 +31,15 @@ def consumption_page(request):
     for day_offset in range(6, -1, -1):
         day = today - timedelta(days=day_offset)
         day_total = sum(
-            r.consumption_kwh for r in ConsumptionReading.objects.filter(period='day', date=day)
+            r.consumption_kwh for r in ConsumptionReading.objects.filter(
+                period='day', date=day, equipment_name=equipment_name
+            )
         )
         trend_labels.append(day_names[day.weekday()])
         trend_values.append(round(day_total, 1))
 
     context = {
+        'equipment_name': equipment_name,
         'readings_with_percent': readings_with_percent,
         'total_kwh': round(total_kwh, 1),
         'total_cost': round(total_cost, 1),
