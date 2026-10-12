@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}G-Tech Nexus | مراقبة استهلاك المعدات{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'home/landing.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<section class="home-hero">
+    <div class="container home-hero-inner">
+
+        <div class="home-hero-text">
+            <span class="home-badge">مراقبة استهلاك المعدات</span>
+            <h1>اعرف استهلاك معداتك لحظة بلحظة وقلّل تكلفتك</h1>
+            <p>أضف معداتك، اربط أجهزة القياس، وتابع قراءاتها واستهلاكها من لوحة واحدة.</p>
+            <div class="home-hero-actions">
+                <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-lg">ابدأ مجاناً</a>
+            </div>
+        </div>
+
+        <div class="home-preview" aria-hidden="true">
+            <div class="home-preview-stats">
+                <div class="home-stat">
+                    <span>الاستهلاك</span>
+                    <strong>1,240</strong>
+                </div>
+                <div class="home-stat">
+                    <span>التكلفة</span>
+                    <strong>3,420 ر.س</strong>
+                </div>
+                <div class="home-stat">
+                    <span>تنبيهات</span>
+                    <strong class="home-stat-warn">2</strong>
+                </div>
+            </div>
+            <div class="home-bars">
+                <span style="height:38%"></span>
+                <span style="height:58%"></span>
+                <span style="height:48%"></span>
+                <span class="is-active" style="height:90%"></span>
+                <span style="height:55%"></span>
+                <span style="height:70%"></span>
+                <span style="height:44%"></span>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<section id="features" class="home-section">
+    <div class="container">
+        <h2 class="home-title">المميزات</h2>
+        <div class="home-grid home-grid-4">
+
+            <div class="card home-feature">
+                <i class="ti ti-bolt" aria-hidden="true"></i>
+                <h3>قياس لحظي</h3>
+                <p>قراءات مباشرة لكل معدة في مصنعك.</p>
+            </div>
+
+            <div class="card home-feature">
+                <i class="ti ti-bell" aria-hidden="true"></i>
+                <h3>تنبيهات ذكية</h3>
+                <p>إشعار فوري عند الاستهلاك غير الطبيعي.</p>
+            </div>
+
+            <div class="card home-feature">
+                <i class="ti ti-receipt" aria-hidden="true"></i>
+                <h3>فواتير وتقارير</h3>
+                <p>تكلفة كل معدة وكل شهر بوضوح.</p>
+            </div>
+
+            <div class="card home-feature">
+                <i class="ti ti-sparkles" aria-hidden="true"></i>
+                <h3>مساعد ذكي</h3>
+                <p>اسأل واحصل على توصيات لتحسين الأداء.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<section id="how" class="home-section home-section-light">
+    <div class="container">
+        <h2 class="home-title">كيف يعمل</h2>
+        <div class="home-grid home-grid-3">
+
+            <div class="home-step">
+                <span class="home-step-num">1</span>
+                <div>
+                    <h3>أضف معداتك</h3>
+                    <p>سجّل الآلات الموجودة في مصنعك.</p>
+                </div>
+            </div>
+
+            <div class="home-step">
+                <span class="home-step-num">2</span>
+                <div>
+                    <h3>اختر القياسات واربط الأجهزة</h3>
+                    <p>حدد ما تريد قياسه لكل معدة.</p>
+                </div>
+            </div>
+
+            <div class="home-step">
+                <span class="home-step-num">3</span>
+                <div>
+                    <h3>تابع الاستهلاك</h3>
+                    <p>شاهد البيانات والتنبيهات من لوحة واحدة.</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<section id="services" class="home-section">
+    <div class="container">
+        <div class="home-section-head">
+            <h2 class="home-title">خدمات مميزة</h2>
+            <a href="#" class="btn btn-outline btn-sm">
+                عرض الكل
+                <i class="ti ti-arrow-left" aria-hidden="true"></i>
+            </a>
+        </div>
+        <div class="home-grid home-grid-3">
+
+            <div class="card home-service">
+                <div class="home-service-top"><i class="ti ti-cpu" aria-hidden="true"></i></div>
+                <div class="home-service-body">
+                    <h3>صيانة PLC</h3>
+                    <p>برمجة وتحكم</p>
+                </div>
+            </div>
+
+            <div class="card home-service">
+                <div class="home-service-top"><i class="ti ti-package" aria-hidden="true"></i></div>
+                <div class="home-service-body">
+                    <h3>توريد معدات صناعية</h3>
+                    <p>موردون معتمدون</p>
+                </div>
+            </div>
+
+            <div class="card home-service">
+                <div class="home-service-top"><i class="ti ti-chart-line" aria-hidden="true"></i></div>
+                <div class="home-service-body">
+                    <h3>استشارات إدارية</h3>
+                    <p>تحسين الإنتاج</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<section class="home-section home-cta-wrap">
+    <div class="container">
+        <div class="home-cta">
+            <h2>جاهز تبدأ بمراقبة معداتك؟</h2>
+            <a href="{% url 'accounts:register' %}" class="btn btn-light btn-lg">إنشاء حساب</a>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

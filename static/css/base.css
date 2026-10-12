@@ -1,0 +1,360 @@
+:root {
+    --color-primary: #1F7A63;
+    --color-primary-hover: #176050;
+    --color-primary-light: #E3F1ED;
+    --color-accent: #2A9D7F;
+    --color-dark: #081C2D;
+    --color-dark-light: #112F47;
+
+    /* الخلفيات والنصوص */
+    --color-bg: #F5F7FA;
+    --color-surface: #FFFFFF;
+    --color-border: #E2E8EE;
+    --color-text: #0F1F2B;
+    --color-muted: #5F6B73;
+    --color-gray: #9AA3A8;
+    --color-on-dark: #FFFFFF;
+    --color-on-dark-muted: #B6C3CC;
+
+    /* حالات البيانات */
+    --color-success: #2E9E6B;
+    --color-warning: #E0A526;
+    --color-danger: #D64545;
+    --color-info: #3B82C4;
+
+    --font-main: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-pill: 999px;
+    --container-width: 1200px;
+    --header-height: 64px;
+
+    --shadow-sm: 0 1px 3px rgba(8, 28, 45, 0.08);
+    --shadow-md: 0 4px 16px rgba(8, 28, 45, 0.10);
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: var(--header-height);
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-main);
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--color-text);
+    background: var(--color-bg);
+}
+
+.site-main {
+    flex: 1;
+}
+
+.container {
+    width: 100%;
+    max-width: var(--container-width);
+    margin-inline: auto;
+    padding-inline: 20px;
+}
+
+h1,
+h2,
+h3,
+h4 {
+    margin: 0 0 .5em;
+    line-height: 1.4;
+    color: var(--color-dark);
+}
+
+p {
+    margin: 0 0 1em;
+}
+
+a {
+    color: var(--color-primary);
+    text-decoration: none;
+}
+
+ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+img {
+    max-width: 100%;
+    display: block;
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+}
+
+/* ----  الأزرار والكروت ---- */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 20px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.2;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+}
+
+.btn-primary {
+    background: var(--color-primary);
+    color: var(--color-on-dark);
+}
+
+.btn-primary:hover {
+    background: var(--color-primary-hover);
+}
+
+.btn-outline {
+    background: transparent;
+    color: var(--color-dark);
+    border-color: var(--color-border);
+}
+
+.btn-outline:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+.btn-dark {
+    background: var(--color-dark);
+    color: var(--color-on-dark);
+}
+
+.btn-dark:hover {
+    background: var(--color-dark-light);
+}
+
+.btn-light {
+    background: var(--color-surface);
+    color: var(--color-dark);
+}
+
+.btn-sm {
+    padding: 6px 14px;
+    font-size: 14px;
+}
+
+.btn-lg {
+    padding: 14px 28px;
+    font-size: 17px;
+}
+
+.btn-block {
+    width: 100%;
+}
+
+.card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 20px;
+}
+
+/* ----  الهيدر ---- */
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: var(--header-height);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--color-dark);
+}
+
+.brand-logo {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    background: var(--color-primary);
+    color: var(--color-on-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.brand-logo-img {
+    height: 36px;
+    width: auto;
+}
+
+.nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+    gap: 24px;
+}
+
+.nav-links {
+    display: flex;
+    gap: 24px;
+    margin-inline-start: 24px;
+}
+
+.nav-links a {
+    color: var(--color-muted);
+    font-size: 15px;
+}
+
+.nav-links a:hover {
+    color: var(--color-primary);
+}
+
+.nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nav-toggle {
+    display: none;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    font-size: 26px;
+    color: var(--color-dark);
+}
+/* ----  الفوتر ---- */
+.site-footer {
+    background: var(--color-dark);
+    color: var(--color-on-dark-muted);
+    margin-top: 40px;
+    padding-top: 40px;
+}
+
+.site-footer .brand {
+    color: var(--color-on-dark);
+}
+
+.footer-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+}
+
+.footer-brand p {
+    margin: 8px 0 0;
+    font-size: 14px;
+}
+
+.footer-links {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.footer-links a {
+    color: var(--color-on-dark-muted);
+    font-size: 14px;
+    transition: color .15s;
+}
+
+.footer-links a:hover {
+    color: var(--color-on-dark);
+}
+
+.footer-bottom {
+    margin-top: 32px;
+    padding-block: 18px;
+    border-top: 1px solid var(--color-dark-light);
+    font-size: 13px;
+    color: var(--color-on-dark-muted);
+}
+
+/* ----  الجوال ----- */
+@media (max-width: 768px) {
+    .nav-toggle {
+        display: block;
+    }
+
+    .nav {
+        display: none;
+        position: absolute;
+        top: var(--header-height);
+        inset-inline: 0;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 16px 20px;
+        background: var(--color-surface);
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    .nav.is-open {
+        display: flex;
+    }
+
+    .nav-links {
+        flex-direction: column;
+        gap: 12px;
+        margin: 0;
+    }
+
+    .nav-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .footer-inner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .footer-links {
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .footer-bottom {
+        text-align: center;
+    }
+}
