@@ -12,6 +12,31 @@
     justify-content: space-between;
     min-height: var(--header-height);
 }
+.dash-start {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.dash-sep {
+    width: 1px;
+    height: 28px;
+    background: var(--color-border);
+}
+
+@media (max-width: 576px) {
+    .brand-name {
+        display: none;
+    }
+
+    .dash-sep {
+        display: none;
+    }
+
+    .dash-start {
+        gap: 8px;
+    }
+}
 
 .dash-user {
     position: relative;
