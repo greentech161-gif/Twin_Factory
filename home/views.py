@@ -10,4 +10,12 @@ def landing(request):
 
 @login_required
 def dashboard(request):
-    return render(request, 'home/dashboard.html')
+      context = {
+        'alerts_count': 3,        
+        'devices_count': 14,
+        'monthly_usage': '1,240',
+        'equipment_count': 14,
+        'lines_count': 3,
+        'last_invoice': '3,420',
+    }
+      return render(request, 'home/dashboard.html', context)

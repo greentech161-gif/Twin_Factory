@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}الرئيسية{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
+{% endblock %}
+
+{% block header %}
+<header class="dash-topbar">
+  <div class="container dash-topbar-inner">
+
+    <div class="dash-user">
+      <button type="button" class="dash-user-btn" id="user-menu-btn" aria-haspopup="true" aria-expanded="false"
+        aria-controls="user-menu">
+        <span class="dash-avatar">{{ user.username|first|upper }}</span>
+        <span class="dash-user-name">{{ user.get_full_name|default:user.username }}</span>
+        <i class="ti ti-chevron-down" aria-hidden="true"></i>
+      </button>
+
+      <div class="dash-menu" id="user-menu" hidden>
+        <a href="{% url 'accounts:profile' %}" class="dash-menu-item">
+          <i class="ti ti-user" aria-hidden="true"></i>
+          الملف الشخصي
+        </a>
+        {# تسجيل الخروج لازم POST #}
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="dash-menu-item dash-menu-danger">
+            <i class="ti ti-logout" aria-hidden="true"></i>
+            تسجيل الخروج
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <a href="#" class="dash-bell" aria-label="التنبيهات">
+      <i class="ti ti-bell" aria-hidden="true"></i>
+      <span class="dash-bell-text">التنبيهات</span>
+      {% if alerts_count %}
+      <span class="dash-badge">{% if alerts_count > 99 %}99+{% else %}{{ alerts_count }}{% endif %}</span>
+      {% endif %}
+    </a>
+
+  </div>
+</header>
+{% endblock %}
+
+{# ===== المحتوى ===== #}
+{% block content %}
+<div class="container dash-main">
+
+  <section class="dash-section">
+    <h2 class="dash-title">إعداد المصنع</h2>
+    <div class="dash-setup">
+
+      <div class="card dash-setup-card">
+        <div>
+          <h3>خط إنتاج</h3>
+          <p>قسم يجمع عدة معدات، مثل خط التعبئة</p>
+        </div>
+        <a href="#" class="btn btn-primary btn-sm">
+          <i class="ti ti-plus" aria-hidden="true"></i> إضافة
+        </a>
+      </div>
+
+      <div class="card dash-setup-card">
+        <div>
+          <h3>معدة</h3>
+          <p>آلة واحدة تُربط بها الحساسات</p>
+        </div>
+        <a href="#" class="btn btn-primary btn-sm">
+          <i class="ti ti-plus" aria-hidden="true"></i> إضافة
+        </a>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- الخدمات -->
+  <section class="dash-section">
+    <h2 class="dash-title">الخدمات</h2>
+    <div class="dash-services">
+
+      <a href="#" class="card dash-service">
+        <div class="dash-service-top">
+          <span class="dash-icon"><i class="ti ti-bolt" aria-hidden="true"></i></span>
+          <h3>البيانات اللحظية</h3>
+        </div>
+        <p>قراءات مباشرة شاملة لكل معداتك</p>
+        <div class="dash-service-foot">
+          <span class="dash-service-stat">{{ devices_count }} جهاز متصل</span>
+          <span class="dash-service-go">فتح <i class="ti ti-arrow-left" aria-hidden="true"></i></span>
+        </div>
+      </a>
+
+      <a href="#" class="card dash-service">
+        <div class="dash-service-top">
+          <span class="dash-icon"><i class="ti ti-chart-bar" aria-hidden="true"></i></span>
+          <h3>بيانات الاستهلاك</h3>
+        </div>
+        <p>ملخص لكل معدة وأجهزتها</p>
+        <div class="dash-service-foot">
+          <span class="dash-service-stat">{{ monthly_usage }} هذا الشهر</span>
+          <span class="dash-service-go">فتح <i class="ti ti-arrow-left" aria-hidden="true"></i></span>
+        </div>
+      </a>
+
+      <a href="#" class="card dash-service">
+        <div class="dash-service-top">
+          <span class="dash-icon"><i class="ti ti-building-factory-2" aria-hidden="true"></i></span>
+          <h3>المعدات والخطوط</h3>
+        </div>
+        <p>كل معداتك وحساساتها في مكان واحد</p>
+        <div class="dash-service-foot">
+          <span class="dash-service-stat">{{ equipment_count }} معدة · {{ lines_count }} خطوط</span>
+          <span class="dash-service-go">فتح <i class="ti ti-arrow-left" aria-hidden="true"></i></span>
+        </div>
+      </a>
+
+      <a href="#" class="card dash-service">
+        <div class="dash-service-top">
+          <span class="dash-icon"><i class="ti ti-receipt" aria-hidden="true"></i></span>
+          <h3>الفواتير</h3>
+        </div>
+        <p>التكلفة والتقارير الشهرية</p>
+        <div class="dash-service-foot">
+          <span class="dash-service-stat">آخر فاتورة {{ last_invoice }} ر.س</span>
+          <span class="dash-service-go">فتح <i class="ti ti-arrow-left" aria-hidden="true"></i></span>
+        </div>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- المساعد الذكي -->
+  <section class="dash-section">
+    <div class="dash-ai">
+      <span class="dash-icon"><i class="ti ti-sparkles" aria-hidden="true"></i></span>
+      <div class="dash-ai-text">
+        <h3>المساعد الذكي</h3>
+        <p>اكتب ما تحتاجه وسنساعدك في الوصول للحلول المتوفرة لدى G-Tech Nexus</p>
+      </div>
+      <a href="#" class="btn btn-primary">اسأل الآن</a>
+    </div>
+  </section>
+
+  <!-- خدمات مميزة -->
+  <section class="dash-section">
+    <div class="dash-head">
+      <h2 class="dash-title">خدمات مميزة</h2>
+      <a href="#" class="dash-link">
+        عرض الكل <i class="ti ti-arrow-left" aria-hidden="true"></i>
+      </a>
+    </div>
+    <div class="dash-featured">
+
+      <div class="card dash-feature">
+        <div class="dash-feature-top"><i class="ti ti-cpu" aria-hidden="true"></i></div>
+        <div class="dash-feature-body">
+          <h3>صيانة PLC</h3>
+          <p>برمجة وتحكم</p>
+        </div>
+      </div>
+
+      <div class="card dash-feature">
+        <div class="dash-feature-top"><i class="ti ti-package" aria-hidden="true"></i></div>
+        <div class="dash-feature-body">
+          <h3>توريد معدات صناعية</h3>
+          <p>موردون معتمدون</p>
+        </div>
+      </div>
+
+      <div class="card dash-feature">
+        <div class="dash-feature-top"><i class="ti ti-chart-line" aria-hidden="true"></i></div>
+        <div class="dash-feature-body">
+          <h3>استشارات إدارية</h3>
+          <p>تحسين الإنتاج</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'home/dashboard.js' %}"></script>
+{% endblock %}
