@@ -4,85 +4,112 @@
   const data = JSON.parse(document.getElementById("invoice-data").textContent);
   const months = data.months; // الأحدث أولاً
   let idx = 0;
-  const openSections = new Set(["energy"]);
 
   const $ = (id) => document.getElementById(id);
   const fmt = (n) => Number(n).toLocaleString("en-US");
-  const ICONS = {
-    bolt: '<svg viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>',
-    clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-    alert: '<svg viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17.5v.01"/></svg>',
-    archive: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg>',
-    chev: '<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
-    left: '<svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>',
-  };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const LEVEL = { critical: "حرجة", warning: "تحذير", info: "معلومة" };
+  // ألوان الرسم الدائري (من الباليت)
+  const COLORS = ["#081c2d", "#1f7a63", "#5fb59a", "#9aa3a8", "#12324b", "#a8d5c6"];
 
-  function section(id, icon, color, title, meta, bodyHtml) {
-    const open = openSections.has(id);
-    return `
-      <article class="acc ${open ? "open" : ""}" data-id="${id}">
-        <button class="acc-head" type="button" aria-expanded="${open}" aria-controls="body-${id}">
-          <span class="acc-icon ${color}">${ICONS[icon]}</span>
-          <span><span class="acc-title">${title}</span><span class="acc-meta">${meta}</span></span>
-          <span class="acc-chev">${ICONS.chev}</span>
-        </button>
-        <div class="acc-body" id="body-${id}"><div class="acc-inner">${bodyHtml}</div></div>
-      </article>`;
+  const ICON_DL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>';
+  const ICON_SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>';
+
+  // نسبة التغيّر عن الشهر الأقدم (index + 1)
+  function deltaOf(i) {
+    const prev = months[i + 1];
+    if (!prev || !prev.kwh) return null;
+    return ((months[i].kwh - prev.kwh) / prev.kwh) * 100;
   }
 
-  function renderSections(m) {
-    const max = Math.max(...m.breakdown.map((b) => b.kwh));
-    const energy = `<ul>${m.breakdown.map((b) => `
-      <li class="row"><div class="row-main">${b.name}
-        <div class="bar"><i style="width:${(b.kwh / max) * 100}%"></i></div></div>
-        <span class="row-val" dir="ltr">${fmt(b.kwh)} kWh</span></li>`).join("")}</ul>`;
+  const pdfUrl = (m) => `/billing/pdf/?month=${encodeURIComponent(m.key)}`; // TODO(backend)
 
-    const hours = `<ul>${m.hours.items.map((h) => `
-      <li class="row"><span>${h.name}</span><span class="row-val">${fmt(h.hours)} ساعة</span></li>`).join("")}</ul>`;
+  /* ---------- الرسم الدائري + المفتاح ---------- */
+  function renderDonut(m) {
+    const svg = $("donut");
+    const R = 80, C = 2 * Math.PI * R, GAP = 7;
+    const total = m.breakdown.reduce((s, b) => s + b.kwh, 0) || 1;
+    let off = 0, html = "";
+    m.breakdown.forEach((b, i) => {
+      const part = (b.kwh / total) * C;
+      const len = Math.max(part - GAP, 2);
+      html += `<circle cx="100" cy="100" r="${R}" stroke="${COLORS[i % COLORS.length]}"
+        stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}"/>`;
+      off += part;
+    });
+    svg.innerHTML = html;
 
-    const alerts = m.alerts.items.length
-      ? `<ul>${m.alerts.items.map((a) => `
-          <li class="row"><div class="row-main">${a.title}<div class="row-val">${a.when}</div></div>
-          <span class="pill ${a.level}">${LEVEL[a.level]}</span></li>`).join("")}</ul>`
-      : `<ul><li class="empty">لا توجد تنبيهات مسجلة لهذا الشهر.</li></ul>`;
-
-    const storage = `<ul>
-      <li class="row"><span>حجم البيانات</span><span class="row-val" dir="ltr">${m.storage.size_gb} GB</span></li>
-      <li class="row"><span>عدد القراءات</span><span class="row-val">${m.storage.readings}</span></li>
-      <li class="row"><span>مدة الاحتفاظ</span><span class="row-val">${m.storage.retention}</span></li>
-    </ul>`;
-
-    $("sections").innerHTML =
-      section("energy", "bolt", "green", "استهلاك الطاقة", `${fmt(m.kwh)} kWh`, energy) +
-      section("hours", "clock", "blue", "ساعات التشغيل", `${fmt(m.hours.total)} ساعة`, hours) +
-      section("alerts", "alert", "amber", "التنبيهات والصيانة", `${m.alerts.count} تنبيهات`, alerts) +
-      section("storage", "archive", "purple", "الأرشفة والتخزين", `${m.storage.size_gb} GB`, storage);
+    $("legend").innerHTML = m.breakdown.map((b, i) => `
+      <li><i style="background:${COLORS[i % COLORS.length]}"></i>
+        <span>${esc(b.name)}</span>
+        <span class="v" dir="ltr">${fmt(b.kwh)} kWh</span>
+        <span class="p" dir="ltr">${Math.round((b.kwh / total) * 100)}%</span></li>`).join("");
   }
 
+  /* ---------- ساعات التشغيل ---------- */
+  function renderEquip(m) {
+    const items = m.hours.items;
+    const max = Math.max(...items.map((h) => h.hours), 1);
+    $("equip").innerHTML = items.map((h) => `
+      <div class="eq">
+        <div class="eq-name">${esc(h.name)}</div>
+        <div class="eq-hours">${fmt(h.hours)}<small>ساعة</small></div>
+        <div class="bar"><i style="width:${(h.hours / max) * 100}%"></i></div>
+      </div>`).join("");
+  }
+
+  /* ---------- أزرار الأشهر ---------- */
+  function renderMonths() {
+    $("months").innerHTML = months.map((m, i) =>
+      `<button class="month-pill" type="button" data-idx="${i}" aria-pressed="${i === idx}">${esc(m.short || m.label)}</button>`
+    ).join("");
+  }
+
+  /* ---------- جدول الأرشيف ---------- */
   function renderArchive() {
-    $("archiveList").innerHTML = months.map((m, i) => `
-      <li><button class="archive-item" type="button" data-idx="${i}" ${i === idx ? 'aria-current="true"' : ""}>
-        <span><span class="m">${m.label}</span><span class="a">${m.alerts.count} تنبيهات</span></span>
-        <span class="k" dir="ltr">${fmt(m.kwh)} kWh</span>${ICONS.left}
-      </button></li>`).join("");
+    $("archiveList").innerHTML = months.map((m, i) => {
+      const d = deltaOf(i);
+      const dTxt = d === null ? "—"
+        : `<span class="${d > 0 ? "up" : "down"}" dir="ltr">${d > 0 ? "▲" : "▼"} ${Math.abs(d).toFixed(1)}%</span>`;
+      const draft = m.status === "draft";
+      return `
+        <tr class="row" data-idx="${i}" tabindex="0" aria-selected="${i === idx}">
+          <td>${esc(m.label)}</td>
+          <td dir="ltr" style="text-align:start">${fmt(m.kwh)} kWh</td>
+          <td>${fmt(m.cost)} ر.س</td>
+          <td>${dTxt}</td>
+          <td><span class="chip ${draft ? "draft" : "done"}">${draft ? "قيد الإصدار" : "مُصدرة"}</span></td>
+          <td><div class="row-actions">
+            <a class="icon-btn" href="${pdfUrl(m)}" download aria-label="تحميل PDF ${esc(m.label)}">${ICON_DL}</a>
+            <button class="icon-btn" type="button" data-share="${i}" aria-label="مشاركة ${esc(m.label)}">${ICON_SHARE}</button>
+          </div></td>
+        </tr>`;
+    }).join("");
   }
 
+  /* ---------- العرض الرئيسي ---------- */
   function render() {
     const m = months[idx];
     $("monthLabel").textContent = m.label;
     $("totalKwh").textContent = fmt(m.kwh);
     $("totalCost").textContent = fmt(m.cost);
-    // الأحدث = index 0، فالسابق = idx + 1
-    $("prevMonth").disabled = idx >= months.length - 1;
-    $("nextMonth").disabled = idx <= 0;
-    // TODO(backend): غيّر المسار عند بناء endpoint الـ PDF
-    $("pdfBtn").href = `/billing/pdf/?month=${m.key}`;
-    renderSections(m);
+    $("totalHours").textContent = fmt(m.hours.total);
+    $("rateTxt").textContent = m.kwh ? `بسعر ${(m.cost / m.kwh).toFixed(2)} ر.س / kWh` : "";
+    $("pdfBtn").href = pdfUrl(m);
+
+    const d = deltaOf(idx);
+    $("delta").textContent = d === null ? "—" : `${d > 0 ? "+" : ""}${d.toFixed(1)}%`;
+    $("deltaTxt").textContent = d === null
+      ? "لا يوجد شهر سابق للمقارنة"
+      : `${d > 0 ? "زيادة" : "انخفاض"} مقارنة بـ ${months[idx + 1].short || months[idx + 1].label}`;
+
+    renderMonths();
+    renderDonut(m);
+    renderEquip(m);
     renderArchive();
   }
 
+  /* ---------- Toast + مشاركة ---------- */
   let toastTimer;
   function toast(msg) {
     const t = $("toast");
@@ -92,28 +119,7 @@
     toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
   }
 
-  $("prevMonth").addEventListener("click", () => { if (idx < months.length - 1) { idx++; render(); } });
-  $("nextMonth").addEventListener("click", () => { if (idx > 0) { idx--; render(); } });
-
-  $("sections").addEventListener("click", (e) => {
-    const head = e.target.closest(".acc-head");
-    if (!head) return;
-    const acc = head.parentElement;
-    const open = acc.classList.toggle("open");
-    head.setAttribute("aria-expanded", open);
-    open ? openSections.add(acc.dataset.id) : openSections.delete(acc.dataset.id);
-  });
-
-  $("archiveList").addEventListener("click", (e) => {
-    const b = e.target.closest(".archive-item");
-    if (!b) return;
-    idx = Number(b.dataset.idx);
-    render();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  });
-
-  $("shareBtn").addEventListener("click", async () => {
-    const m = months[idx];
+  async function share(m) {
     const payload = {
       title: `فاتورة ${m.label}`,
       text: `استهلاك ${fmt(m.kwh)} kWh – التكلفة التقديرية ${fmt(m.cost)} ر.س`,
@@ -123,7 +129,34 @@
       if (navigator.share) await navigator.share(payload);
       else { await navigator.clipboard.writeText(`${payload.text}\n${payload.url}`); toast("تم نسخ ملخص التقرير"); }
     } catch (_) { /* المستخدم ألغى المشاركة */ }
+  }
+
+  /* ---------- الأحداث ---------- */
+  function select(i) {
+    idx = i;
+    render();
+  }
+
+  $("months").addEventListener("click", (e) => {
+    const b = e.target.closest(".month-pill");
+    if (b) select(Number(b.dataset.idx));
   });
+
+  $("archiveList").addEventListener("click", (e) => {
+    const s = e.target.closest("[data-share]");
+    if (s) { share(months[Number(s.dataset.share)]); return; }
+    if (e.target.closest("a")) return; // رابط التحميل
+    const row = e.target.closest("tr.row");
+    if (row) { select(Number(row.dataset.idx)); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  });
+
+  $("archiveList").addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.target.tagName !== "TR") return;
+    select(Number(e.target.dataset.idx));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  $("shareBtn").addEventListener("click", () => share(months[idx]));
 
   render();
 })();

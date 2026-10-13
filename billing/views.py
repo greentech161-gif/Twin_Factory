@@ -1,5 +1,10 @@
 # from django.contrib.auth.decorators import login_required
+from datetime import date, timedelta
+
+from django.http import Http404, HttpResponse
 from django.shortcuts import render
+
+from .pdf_invoice import build_invoice_pdf
 
 # ------------------------------------------------------------------
 # بيانات تجريبية للفرونت فقط.
@@ -7,6 +12,7 @@ from django.shortcuts import render
 # مع الحفاظ على نفس شكل الـ dict حتى ما نغيّر الـ JS.
 # ------------------------------------------------------------------
 TARIFF_SAR_PER_KWH = 1.5
+FACTORY_NAME = "مصنع جي - تك"
 
 MOCK_MONTHS = [
     {
@@ -62,12 +68,42 @@ MOCK_MONTHS = [
     },
 ]
 
+# @login_required
+def invoice_pdf(request):
+    """/billing/pdf/?month=2026-09  ← نفس الرابط الذي يبنيه invoice.js"""
+    key = request.GET.get("month")
+    i = next((n for n, m in enumerate(MOCK_MONTHS) if m["key"] == key), None)
+    if i is None:
+        raise Http404("شهر غير موجود")
+
+    m = MOCK_MONTHS[i]
+    prev = MOCK_MONTHS[i + 1] if i + 1 < len(MOCK_MONTHS) else None  # الشهر الأقدم
+    delta = ((m["kwh"] - prev["kwh"]) / prev["kwh"] * 100) if prev and prev["kwh"] else None
+    issue = date.today()
+
+    pdf = build_invoice_pdf({
+        "invoice_no": f"GT-{m['key']}-001",
+        "issue_date": issue.strftime("%d/%m/%Y"),
+        "due_date": (issue + timedelta(days=15)).strftime("%d/%m/%Y"),
+        "period": m["label"],
+        "customer": {"name": FACTORY_NAME, "scope": "كل خطوط الإنتاج والمعدات"},
+        "rate": TARIFF_SAR_PER_KWH,
+        "lines": [{"name": b["name"], "kwh": b["kwh"]} for b in m["breakdown"]],
+        "total_hours": m["hours"]["total"],
+        "delta_pct": delta,
+        "iso_timestamp": issue.strftime("%Y-%m-%dT09:00:00Z"),
+    })
+
+    resp = HttpResponse(pdf, content_type="application/pdf")
+    resp["Content-Disposition"] = f'attachment; filename="invoice-{m["key"]}.pdf"'
+    return resp
+
 
 #@login_required
 def invoice_page(request):
     context = {
         "page_title": "الفاتورة والأرشيف الشهري",
-        "factory_name": "مصنع الدلتا للصلب",
+        "factory_name": FACTORY_NAME,
         "invoice_data": {
             "tariff": TARIFF_SAR_PER_KWH,
             "months": MOCK_MONTHS,  # الأحدث أولاً
