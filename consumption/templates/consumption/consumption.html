@@ -63,7 +63,8 @@
                 <div class="bar-bg"><div class="bar-fill" style="width: {{ item.percent }}%;"></div></div>
             </div>
             <div style="text-align: left;">
-                <span class="component-name">{{ item.reading.component_name }}</span><br>
+                <a href="{% url 'consumption:component_detail' equipment_name item.reading.component_id %}"
+                   class="component-name" style="color:#081C2D; text-decoration:underline;">{{ item.reading.component_name }}</a><br>
                 <small style="color:#9AA3A8">{{ item.reading.component_id }} — {{ item.percent }}% من الإجمالي — تغيّر {{ item.reading.change_percent }}%</small>
             </div>
         </div>
@@ -85,22 +86,3 @@
         new Chart(ctx, {
             type: 'line',
             data: {
-                labels: {{ trend_labels|safe }},
-                datasets: [{
-                    label: 'إجمالي الاستهلاك اليومي',
-                    data: {{ trend_values|safe }},
-                    borderColor: '#1F7A63',
-                    backgroundColor: 'rgba(31, 122, 99, 0.12)',
-                    fill: true,
-                    tension: 0.3,
-                }]
-            },
-            options: {
-                plugins: { legend: { display: false } },
-                scales: { y: { beginAtZero: false } }
-            }
-        });
-    </script>
-
-</body>
-</html>
