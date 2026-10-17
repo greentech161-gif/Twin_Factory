@@ -4,8 +4,7 @@ from datetime import timedelta
 from .models import ConsumptionReading
 
 
-def consumption_page(request):
-    equipment_name = 'درفلة صلب رقم 1'
+def consumption_page(request, equipment_name):
     period = request.GET.get('period', 'week')
 
     readings = ConsumptionReading.objects.filter(
@@ -23,7 +22,6 @@ def consumption_page(request):
         percent = (r.consumption_kwh / total_kwh * 100) if total_kwh > 0 else 0
         readings_with_percent.append({'reading': r, 'percent': round(percent, 1)})
 
-    # بيانات رسم الاتجاه: إجمالي الاستهلاك اليومي لآخر 7 أيام، لنفس المعدة فقط
     today = timezone.now().date()
     day_names = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد']
     trend_labels = []
@@ -50,3 +48,14 @@ def consumption_page(request):
         'trend_values': trend_values,
     }
     return render(request, 'consumption/consumption.html', context)
+
+
+def equipment_list(request):
+    equipment_names = (
+        ConsumptionReading.objects.values_list('equipment_name', flat=True)
+        .distinct()
+        .order_by('equipment_name')
+    )
+    return render(request, 'consumption/equipment_list.html', {
+        'equipment_names': equipment_names,
+    })

@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}بيانات الاستهلاك{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 24px 0;">
+    <h2 style="color:#081C2D; margin-bottom:16px;">اختر المعدة</h2>
+    <div style="display:flex; flex-direction:column; gap:10px; max-width:500px;">
+        {% for name in equipment_names %}
+        <a href="{% url 'consumption:consumption_page' name %}"
+           style="display:flex; justify-content:space-between; align-items:center; padding:16px; background:#fff; border:1px solid #9AA3A8; border-radius:12px; text-decoration:none; color:#081C2D;">
+            <span>{{ name }}</span>
+            <span style="color:#1F7A63;">عرض الاستهلاك ‹</span>
+        </a>
+        {% empty %}
+        <p>لا توجد معدات مسجّلة بعد.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
