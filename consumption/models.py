@@ -10,6 +10,7 @@ class ConsumptionReading(models.Model):
         ('month', 'شهر'),
     ]
 
+    company_name = models.CharField(max_length=200, verbose_name='اسم الشركة', default='')
     equipment_name = models.CharField(max_length=200, verbose_name='اسم المعدة')
     component_name = models.CharField(max_length=200, verbose_name='اسم المكوّن')
     component_id = models.CharField(max_length=50, verbose_name='الرقم التعريفي للمكوّن')

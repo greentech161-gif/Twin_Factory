@@ -7,8 +7,9 @@
 <div class="container" style="padding: 24px 0;">
 
     <div style="color:#9AA3A8; font-size:13px; margin-bottom:16px;">
-        <a href="{% url 'consumption:equipment_list' %}" style="color:#9AA3A8;">بيانات الاستهلاك</a> ‹
-        <a href="{% url 'consumption:consumption_page' equipment_name %}" style="color:#9AA3A8;">{{ equipment_name }}</a> ‹
+        <a href="{% url 'consumption:company_list' %}" style="color:#9AA3A8;">بيانات الاستهلاك</a> ‹
+        <a href="{% url 'consumption:equipment_list' company_name %}" style="color:#9AA3A8;">{{ company_name }}</a> ‹
+        <a href="{% url 'consumption:consumption_page' company_name equipment_name %}" style="color:#9AA3A8;">{{ equipment_name }}</a> ‹
         {{ component_name }}
     </div>
 
