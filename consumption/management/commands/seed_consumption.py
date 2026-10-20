@@ -6,7 +6,7 @@ from consumption.models import ConsumptionReading
 
 
 class Command(BaseCommand):
-    help = 'يولّد بيانات استهلاك تجريبية (يوم/أسبوع/شهر) لعدة شركات ومعدات'
+    help = 'يولّد بيانات استهلاك تجريبية (يوم/أسبوع/شهر) لشركة وحدة'
 
     def handle(self, *args, **options):
         companies = [
@@ -28,19 +28,6 @@ class Command(BaseCommand):
                             {'name': 'موتور القطع', 'id': 'MTR-02', 'base': 350},
                             {'name': 'سخان القاطعة', 'id': 'HTR-02', 'base': 210},
                             {'name': 'بلية رقم 12', 'id': 'BRG-12', 'base': 45},
-                        ],
-                    },
-                ],
-            },
-            {
-                'name': 'شركة الخليج للتغليف',
-                'equipments': [
-                    {
-                        'name': 'ماكينة تغليف رقم 1',
-                        'components': [
-                            {'name': 'موتور السحب', 'id': 'MTR-03', 'base': 180},
-                            {'name': 'سخان اللحام', 'id': 'HTR-03', 'base': 150},
-                            {'name': 'بلية رقم 5', 'id': 'BRG-05', 'base': 30},
                         ],
                     },
                 ],
