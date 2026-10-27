@@ -40,13 +40,13 @@ COMPANY = {
     "brand": "G·Tech",
     "brand_sub": "Automation",
     "cr": "4031225395",          # السجل التجاري (من الختم الرسمي) — الموقع يعرض رقمًا تجريبيًا 1234567890
-    "cr_city": "",
+    "cr_city": "مكة المكرمة",
     "vat_no": "",                # ← ضع الرقم الضريبي (15 رقم) هنا؛ يفعّل QR الزكاة والفاتورة الضريبية
-    "address": " المملكة العربية السعودية",
+    "address": "جدة 30، المملكة العربية السعودية",
     "phone": "+966 54 171 9233",
     "email": "info@gtech-a.com",
     "email_billing": "sales@gtech-a.com",
-    "website": "",
+    "website": "gtech-gray.vercel.app",
 }
 VAT_RATE = Decimal("0.15")        # ضريبة القيمة المضافة 15%
 PAYMENT_TERMS = [
@@ -145,6 +145,18 @@ def money(v):
     return f"{q2(v):,.2f}"
 
 
+def num(v):
+    """رقم صحيح إن كان بلا كسور، وإلا خانة عشرية واحدة."""
+    v = Decimal(v)
+    return f"{v:,.0f}" if v == v.to_integral_value() else f"{v:,.1f}"
+
+
+def rate_fmt(v):
+    """سعر الوحدة: خانتان على الأقل وحتى 4 خانات بدون أصفار زائدة."""
+    whole, frac = f"{Decimal(v):.4f}".rstrip("0").split(".")
+    return f"{whole}.{frac.ljust(2, '0')}"
+
+
 def amount_in_words(total):
     """المبلغ كتابةً: خمسة آلاف وخمسمائة وتسعة وثمانون ريالًا سعوديًا فقط لا غير."""
     try:
@@ -183,8 +195,9 @@ def build_invoice_pdf(data):
       "due_date":    "16/10/2026",
       "period":      "سبتمبر 2026",
       "customer": {"name": "...", "scope": "...", "vat_no": "...", "address": "..."},  # ما عدا name اختياري
-      "rate":        1.50,                 # سعر الكيلوواط ساعة (ر.س)
-      "lines":       [{"name": "موتور رئيسي", "kwh": 1680}, ...],
+      "rate":        1.50,                 # اختياري: سعر الكيلوواط ساعة إذا لم تحمل البنود amount
+      "lines":       [{"name": "موتور رئيسي", "kwh": 1680, "amount": 2520.0},
+                      {"name": "رسم الخدمة", "kwh": None, "amount": 30.0}],
       "total_hours": 612,                  # اختياري
       "delta_pct":   11.3,                 # اختياري: التغير عن الشهر السابق
       "iso_timestamp": "2026-10-01T09:00:00Z",   # لـ QR الزكاة
@@ -196,13 +209,18 @@ def build_invoice_pdf(data):
     c.setAuthor(COMPANY["name_en"])
 
     # ---- الحسابات ----
-    rate = Decimal(str(data["rate"]))
+    # كل بند: {"name", "kwh"} (+ "amount" اختياري). بدون amount يُحسب kwh × data["rate"].
+    # بند بدون kwh (مثل رسم الخدمة) يجب أن يحمل amount.
     rows, subtotal = [], Decimal("0")
     for ln in data["lines"]:
-        kwh = Decimal(str(ln["kwh"]))
-        amt = q2(kwh * rate)
+        kwh = Decimal(str(ln["kwh"])) if ln.get("kwh") is not None else None
+        if ln.get("amount") is not None:
+            amt = q2(Decimal(str(ln["amount"])))
+        else:
+            amt = q2(kwh * Decimal(str(data["rate"])))
+        rt = (amt / kwh) if kwh else None
         subtotal += amt
-        rows.append((ln["name"], kwh, rate, amt))
+        rows.append((ln["name"], kwh, rt, amt))
     vat = q2(subtotal * VAT_RATE)
     total = subtotal + vat
     is_tax_invoice = bool(COMPANY["vat_no"])
@@ -310,8 +328,8 @@ def build_invoice_pdf(data):
         base = top_r + 18
         txt(c, f"{n + 1:02d}", (edges[0][0] + edges[0][1]) / 2, base, "AR", 8.5, MUTED, "c", ltr=True)
         txt(c, name, edges[1][1] - 10, base, "AR", 9, NAVY)
-        txt(c, f"{kwh:,.0f}", (edges[2][0] + edges[2][1]) / 2, base, "AR", 9, NAVY, "c", ltr=True)
-        txt(c, money(rt), (edges[3][0] + edges[3][1]) / 2, base, "AR", 9, NAVY, "c", ltr=True)
+        txt(c, num(kwh) if kwh is not None else "—", (edges[2][0] + edges[2][1]) / 2, base, "AR", 9, NAVY, "c", ltr=True)
+        txt(c, rate_fmt(rt) if rt is not None else "—", (edges[3][0] + edges[3][1]) / 2, base, "AR", 9, NAVY, "c", ltr=True)
         txt(c, money(amt), (edges[4][0] + edges[4][1]) / 2, base, "AR-B", 9, NAVY, "c", ltr=True)
     end_top = y0 + len(rows) * rh
     c.setStrokeColor(LINE)
@@ -342,7 +360,7 @@ def build_invoice_pdf(data):
             txt(c, l, rx, ry, "AR-B", 9)
             ry += 13
         ry += 6
-    if data.get("total_hours") is not None:
+    if data.get("total_hours"):
         txt(c, f"إجمالي ساعات التشغيل: {data['total_hours']} ساعة", rx, ry, "AR", 8.5, NAVY)
         ry += 14
     if data.get("delta_pct") is not None:

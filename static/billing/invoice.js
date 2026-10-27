@@ -22,7 +22,7 @@
     return ((months[i].kwh - prev.kwh) / prev.kwh) * 100;
   }
 
-  const pdfUrl = (m) => `/billing/pdf/?month=${encodeURIComponent(m.key)}`; // TODO(backend)
+  const pdfUrl = (m) => `/billing/pdf/?month=${encodeURIComponent(m.key)}&company=${encodeURIComponent(data.company || "")}`;
 
   /* ---------- الرسم الدائري + المفتاح ---------- */
   function renderDonut(m) {
