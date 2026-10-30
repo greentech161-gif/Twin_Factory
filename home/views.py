@@ -1,12 +1,12 @@
 from django.shortcuts import render,redirect
 from django.contrib.auth.decorators import login_required
-
+from django.contrib import messages
+from .models import ProductionLine, Equipment
 
 def landing(request):
     if request.user.is_authenticated:
         return redirect('home:dashboard')
     return render(request, 'home/landing.html')
-
 
 @login_required
 def dashboard(request):
@@ -19,3 +19,73 @@ def dashboard(request):
         'last_invoice': '3,420',
     }
       return render(request, 'home/dashboard.html', context)
+
+@login_required
+def add_line(request):
+    if request.method == 'POST':
+        line_name = request.POST.get('line_name')
+        line_location = request.POST.get('line_location')
+        selected_equipment_ids = request.POST.getlist('equipment') 
+        action = request.POST.get('action') 
+
+        if not line_name:
+            messages.error(request, 'اسم خط الإنتاج مطلوب.')
+            return redirect('home:add_line') 
+
+        new_line = ProductionLine.objects.create(
+            name=line_name,
+            location=line_location
+        )
+
+        if selected_equipment_ids:
+            Equipment.objects.filter(id__in=selected_equipment_ids).update(production_line=new_line)
+
+        messages.success(request, 'تم إنشاء خط الإنتاج بنجاح.')
+        return redirect('home:dashboard')
+       
+    free_equipment = Equipment.objects.filter(production_line__isnull=True)
+    
+    context = {
+        'free_equipment': free_equipment
+    }
+    return render(request, 'home/add_line.html', context)
+
+@login_required
+def add_equipment(request):
+     if request.method == 'POST':
+         eq_name = request.POST.get('eq_name')
+         eq_code = request.POST.get('eq_code')
+         eq_type = request.POST.get('eq_type')
+         eq_line_id = request.POST.get('eq_line') 
+         eq_location = request.POST.get('eq_location')
+         eq_power = request.POST.get('eq_power')
+         eq_date = request.POST.get('eq_date')
+
+         if not eq_name:
+             messages.error(request, 'اسم المعدة مطلوب.')
+             return redirect('home:add_equipment')
+
+         production_line = None
+         if eq_line_id:
+             production_line = ProductionLine.objects.filter(id=eq_line_id).first()
+
+         new_equipment = Equipment.objects.create(
+            name=eq_name,
+            code=eq_code,
+            equipment_type=eq_type,
+            location=eq_location,
+            power_kw=eq_power if eq_power else None,
+            installation_date=eq_date if eq_date else None,
+            production_line=production_line
+        )
+
+         messages.success(request, 'تم حفظ المعدة بنجاح.')
+         return redirect('home:dashboard')
+
+     lines = ProductionLine.objects.all()
+
+     context = {
+        'lines': lines,
+        'selected_line': request.GET.get('selected_line', ''), 
+    }
+     return render(request, 'home/add_equipment.html',context)

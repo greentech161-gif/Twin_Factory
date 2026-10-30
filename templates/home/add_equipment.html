@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}إضافة معدة{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'home/forms.css' %}">
+{% endblock %}
+
+{% block header %}
+<header class="dash-topbar">
+  <div class="container dash-topbar-inner">
+
+    <div class="dash-start">
+
+      <a class="brand" href="{% url 'home:landing' %}">
+        <img src="{% static 'img/logo.png' %}" alt="G-Tech Nexus" class="brand-logo-img">
+        <span class="brand-name">G-Tech Nexus</span>
+      </a>
+
+      <span class="dash-sep" aria-hidden="true"></span>
+
+      <div class="dash-user">
+        <button type="button" class="dash-user-btn" id="user-menu-btn" aria-haspopup="true" aria-expanded="false"
+          aria-controls="user-menu">
+          <span class="dash-avatar">{{ user.username|first|upper }}</span>
+          <span class="dash-user-name">{{ user.get_full_name|default:user.username }}</span>
+          <i class="ti ti-chevron-down" aria-hidden="true"></i>
+        </button>
+
+        <div class="dash-menu" id="user-menu" hidden>
+          <a href="{% url 'accounts:profile' %}" class="dash-menu-item">
+            <i class="ti ti-user" aria-hidden="true"></i>
+            الملف الشخصي
+          </a>
+
+          <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="dash-menu-item dash-menu-danger">
+              <i class="ti ti-logout" aria-hidden="true"></i>
+              تسجيل الخروج
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <a href="#" class="dash-bell" aria-label="التنبيهات">
+      <i class="ti ti-bell" aria-hidden="true"></i>
+      <span class="dash-bell-text">التنبيهات</span>
+      {% if alerts_count %}
+      <span class="dash-badge">{% if alerts_count > 99 %}99+{% else %}{{ alerts_count }}{% endif %}</span>
+      {% endif %}
+    </a>
+
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<div class="container frm-page">
+
+  <nav class="frm-crumbs" aria-label="مسار التنقل">
+    <a href="{% url 'home:dashboard' %}">الرئيسية</a>
+    <i class="ti ti-chevron-left" aria-hidden="true"></i>
+    <span>إضافة معدة</span>
+  </nav>
+
+  <div class="frm-head">
+    <h1>إضافة معدة</h1>
+    <p>المعدة آلة تُربط بها الحساسات، مثل ضاغط هواء أو مضخة.</p>
+  </div>
+
+  <ol class="frm-steps" id="steps">
+    <li class="is-current" data-step="1"><span>1</span><b>بيانات المعدة</b></li>
+    <li data-step="2"><span>2</span><b>الحساسات</b></li>
+    <li data-step="3"><span>3</span><b>ربط الجهاز</b></li>
+    <li data-step="4"><span>4</span><b>الملخص</b></li>
+  </ol>
+
+  <form method="post" id="equipment-form" novalidate>
+    {% csrf_token %}
+    <p class="frm-error" id="form-error" role="alert" hidden></p>
+
+    <section class="card frm-card frm-panel" data-panel="1">
+      <h2 class="frm-card-title">بيانات المعدة</h2>
+      <div class="frm-grid">
+        <div class="frm-field">
+          <label for="eq-name">اسم المعدة <span class="frm-req">*</span></label>
+          <input type="text" id="eq-name" name="eq_name" placeholder="مثال: ضاغط الهواء الرئيسي" required>
+        </div>
+        <div class="frm-field">
+          <label for="eq-code">رمز المعدة / الرقم التسلسلي</label>
+          <input type="text" id="eq-code" name="eq_code" placeholder="مثال: AC-03">
+        </div>
+        <div class="frm-field">
+          <label for="eq-type">نوع المعدة</label>
+          <input type="text" id="eq-type" name="eq_type" placeholder="مثال: مضخة">
+
+        </div>
+        <div class="frm-field">
+          <label for="eq-line">خط الإنتاج</label>
+          <select id="eq-line" name="eq_line">
+            <option value="">بدون خط</option>
+            {% for line in lines %}
+            <option value="{{ line.pk }}" {% if selected_line == line.pk|stringformat:"s" %}selected{% endif %}>{{line.name}}</option>
+            {% endfor %}
+          </select>
+          <a href="{% url 'home:add_line' %}" class="frm-link"><i class="ti ti-plus" aria-hidden="true"></i> إضافة خط
+            جديد</a>
+        </div>
+        <div class="frm-field">
+          <label for="eq-location">الموقع داخل المصنع</label>
+          <input type="text" id="eq-location" name="eq_location" placeholder="مثال: غرفة المضخات">
+        </div>
+        <div class="frm-field">
+          <label for="eq-power">القدرة (kW)</label>
+          <input type="number" id="eq-power" name="eq_power" min="0" step="any" placeholder="مثال: 22">
+        </div>
+        <div class="frm-field">
+          <label for="eq-date">تاريخ التركيب</label>
+          <input type="text" id="eq-date" name="eq_date" placeholder="يوم / شهر / سنة" onfocus="(this.type='date')"onblur="if(!this.value) this.type='text'">
+        </div>
+      </div>
+    </section>
+
+    <section class="card frm-card frm-panel" data-panel="2" hidden>
+      <h2 class="frm-card-title">الحساسات</h2>
+      <p class="frm-hint">أضف الحساسات المركّبة على المعدة. لكل حساس طبيعة إشارته ونوع قياسه ووحدته.</p>
+
+      <div class="frm-quick">
+        <span>إضافة سريعة:</span>
+        <button type="button" class="frm-chip" data-quick="analog:temperature">حرارة</button>
+        <button type="button" class="frm-chip" data-quick="analog:humidity">رطوبة</button>
+        <button type="button" class="frm-chip" data-quick="analog:pressure">ضغط</button>
+        <button type="button" class="frm-chip" data-quick="analog:vibration">اهتزاز</button>
+        <button type="button" class="frm-chip" data-quick="analog:energy">استهلاك الكهرباء</button>
+        <button type="button" class="frm-chip" data-quick="analog:flow">تدفق</button>
+        <button type="button" class="frm-chip" data-quick="digital:run">حالة التشغيل</button>
+      </div>
+
+      <div id="sensor-list"></div>
+      <p class="frm-empty" id="sensor-empty">لم تُضف أي حساس بعد. اختار من الإضافة السريعة أو اضغط «إضافة حساس».</p>
+
+      <button type="button" class="btn btn-outline" id="add-sensor"><i class="ti ti-plus" aria-hidden="true"></i> إضافة
+        حساس</button>
+    </section>
+
+    <section class="card frm-card frm-panel" data-panel="3" hidden>
+      <h2 class="frm-card-title">ربط الجهاز</h2>
+      <p class="frm-hint">الجهاز هو وحدة الاتصال اللي ترسل قراءات الحساسات للمنصة.</p>
+      <div class="frm-grid">
+        <div class="frm-field">
+          <label for="dev-id">رقم الجهاز (Device ID / MAC)</label>
+          <input type="text" id="dev-id" name="device_id" placeholder="A4:CF:12:9B:7E:01" dir="ltr">
+        </div>
+        <div class="frm-field">
+          <label for="dev-method">طريقة الربط</label>
+          <select id="dev-method" name="device_method">
+            <option value="manual">يدوي (إدخال القراءات يدوياً)</option>
+            <option value="mqtt">MQTT</option>
+            <option value="modbus">Modbus TCP</option>
+            <option value="http">HTTP API</option>
+          </select>
+        </div>
+        <div class="frm-field" id="dev-address-wrap" hidden>
+          <label for="dev-address">العنوان أو الموضوع (IP / Topic)</label>
+          <input type="text" id="dev-address" name="device_address" placeholder="factory/line1/ac03" dir="ltr">
+        </div>
+
+      </div>
+    </section>
+
+    <section class="card frm-card frm-panel" data-panel="4" hidden>
+      <h2 class="frm-card-title">الملخص</h2>
+      <h3 class="frm-sub">بيانات المعدة</h3>
+      <dl class="frm-dl" id="sum-eq"></dl>
+      <h3 class="frm-sub">الحساسات <span class="frm-tag" id="sum-count">0</span></h3>
+      <ul class="frm-sum-sensors" id="sum-sensors"></ul>
+      <h3 class="frm-sub">ربط الجهاز</h3>
+      <dl class="frm-dl" id="sum-dev"></dl>
+    </section>
+
+    <div class="frm-actions">
+      <button type="button" class="btn btn-outline" id="btn-prev" hidden><i class="ti ti-arrow-right"
+          aria-hidden="true"></i> السابق</button>
+      <span class="frm-actions-end">
+        <a href="{% url 'home:dashboard' %}" class="btn btn-outline">إلغاء</a>
+        <button type="button" class="btn btn-primary" id="btn-next">التالي <i class="ti ti-arrow-left"
+            aria-hidden="true"></i></button>
+        <button type="submit" class="btn btn-primary" id="btn-save" hidden><i class="ti ti-check"
+            aria-hidden="true"></i> حفظ المعدة</button>
+      </span>
+    </div>
+  </form>
+</div>
+
+<template id="sensor-tpl">
+  <div class="frm-sensor">
+    <div class="frm-sensor-head">
+      <strong>حساس <span class="js-idx"></span></strong>
+      <button type="button" class="frm-icon-btn js-remove" aria-label="حذف الحساس"><i class="ti ti-trash"
+          aria-hidden="true"></i></button>
+    </div>
+    <input type="hidden" name="sensor_signal" class="js-signal" value="analog">
+    <div class="frm-grid">
+      <div class="frm-field frm-full">
+        <label>طبيعة الإشارة</label>
+        <div class="frm-seg">
+          <button type="button" data-signal="analog">تناظري (Analog)</button>
+          <button type="button" data-signal="digital">رقمي (Digital)</button>
+        </div>
+      </div>
+      <div class="frm-field">
+        <label>اسم الحساس</label>
+        <input type="text" name="sensor_name" class="js-name" placeholder="مثال: حرارة المحرك">
+      </div>
+      <div class="frm-field">
+        <label>نوع القياس</label>
+        <select name="sensor_kind" class="js-kind"></select>
+      </div>
+      <div class="frm-field">
+        <label>الوحدة</label>
+        <select name="sensor_unit" class="js-unit"></select>
+      </div>
+      <div class="frm-field">
+        <label>موديل الحساس</label>
+        <input type="text" name="sensor_model" placeholder="مثال: DS18B20">
+      </div>
+    </div>
+  </div>
+</template>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'home/dashboard.js' %}"></script>
+<script src="{% static 'home/equipment_form.js' %}"></script>
+{% endblock %}
