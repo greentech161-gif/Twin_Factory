@@ -89,3 +89,16 @@ def add_equipment(request):
         'selected_line': request.GET.get('selected_line', ''), 
     }
      return render(request, 'home/add_equipment.html',context)
+
+@login_required
+def equipment_list(request):
+    equipments = Equipment.objects.select_related(
+        'production_line'
+    ).order_by('-created_at')
+
+    context = {
+        'equipments': equipments,
+        'equipment_count': equipments.count(),
+    }
+
+    return render(request, 'home/equipment.html', context)

@@ -1,0 +1,268 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}المعدات{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'home/equipment.css' %}">
+{% endblock %}
+
+{% block header %}
+<header class="dash-topbar">
+    <div class="container dash-topbar-inner">
+
+        <div class="dash-start">
+            <a class="brand" href="{% url 'home:landing' %}">
+                <img src="{% static 'img/logo.png' %}"
+                     alt="G-Tech Nexus"
+                     class="brand-logo-img">
+                <span class="brand-name">G-Tech Nexus</span>
+            </a>
+
+            <span class="dash-sep" aria-hidden="true"></span>
+
+            <div class="dash-user">
+                <button type="button"
+                        class="dash-user-btn"
+                        id="user-menu-btn"
+                        aria-haspopup="true"
+                        aria-expanded="false"
+                        aria-controls="user-menu">
+
+                    <span class="dash-avatar">
+                        {{ user.username|first|upper }}
+                    </span>
+
+                    <span class="dash-user-name">
+                        {{ user.get_full_name|default:user.username }}
+                    </span>
+
+                    <i class="ti ti-chevron-down"></i>
+                </button>
+
+                <div class="dash-menu" id="user-menu" hidden>
+                    <a href="{% url 'accounts:profile' %}"
+                       class="dash-menu-item">
+                        <i class="ti ti-user"></i>
+                        الملف الشخصي
+                    </a>
+
+                    <form method="post" action="{% url 'accounts:logout' %}">
+                        {% csrf_token %}
+                        <button type="submit"
+                                class="dash-menu-item dash-menu-danger">
+                            <i class="ti ti-logout"></i>
+                            تسجيل الخروج
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <a href="#" class="dash-bell" aria-label="التنبيهات">
+            <i class="ti ti-bell"></i>
+            <span class="dash-bell-text">التنبيهات</span>
+        </a>
+
+    </div>
+</header>
+{% endblock %}
+
+{% block content %}
+
+<main class="container equipment-page">
+
+    <!-- Page Header -->
+    <nav class="equipment-crumbs">
+        <a href="{% url 'home:dashboard' %}">الرئيسية</a>
+        <i class="ti ti-chevron-left"></i>
+        <span>المعدات</span>
+    </nav>
+
+    <section class="equipment-header">
+
+        <div>
+            <h1>المعدات</h1>
+            <p>إدارة واستعراض جميع المعدات المسجلة في المصنع.</p>
+        </div>
+
+        <a href="{% url 'home:add_equipment' %}"
+           class="btn btn-primary">
+            <i class="ti ti-plus"></i>
+            إضافة معدة
+        </a>
+
+    </section>
+
+    <!-- Equipment Statistics -->
+    <section class="equipment-stats">
+
+        <div class="equipment-stat-card">
+            <div class="equipment-stat-icon">
+                <i class="ti ti-cpu"></i>
+            </div>
+
+            <div>
+                <span>إجمالي المعدات</span>
+                <strong>{{ equipment_count }}</strong>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- Equipment List -->
+    <section class="equipment-list-section">
+
+        <div class="equipment-list-heading">
+            <div>
+                <h2>قائمة المعدات</h2>
+                <p>جميع المعدات المسجلة في النظام</p>
+            </div>
+
+            <span class="equipment-total">
+                {{ equipment_count }} معدة
+            </span>
+        </div>
+
+        {% if equipments %}
+
+        <div class="equipment-grid">
+
+            {% for equipment in equipments %}
+
+            <article class="equipment-card">
+
+                <div class="equipment-card-header">
+
+                    <div class="equipment-card-icon">
+                        <i class="ti ti-settings"></i>
+                    </div>
+
+                    <div class="equipment-card-title">
+                        <h3>{{ equipment.name }}</h3>
+
+                        <span>
+                            {% if equipment.code %}
+                                {{ equipment.code }}
+                            {% else %}
+                                بدون رمز
+                            {% endif %}
+                        </span>
+                    </div>
+
+                </div>
+
+                <div class="equipment-card-divider"></div>
+
+                <div class="equipment-details">
+
+                    <div class="equipment-detail">
+                        <i class="ti ti-category"></i>
+                        <div>
+                            <span>نوع المعدة</span>
+                            <strong>
+                                {{ equipment.equipment_type|default:"غير محدد" }}
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="equipment-detail">
+                        <i class="ti ti-building-factory-2"></i>
+                        <div>
+                            <span>خط الإنتاج</span>
+                            <strong>
+                                {% if equipment.production_line %}
+                                    {{ equipment.production_line.name }}
+                                {% else %}
+                                    بدون خط
+                                {% endif %}
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="equipment-detail">
+                        <i class="ti ti-map-pin"></i>
+                        <div>
+                            <span>الموقع</span>
+                            <strong>
+                                {{ equipment.location|default:"غير محدد" }}
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="equipment-detail">
+                        <i class="ti ti-bolt"></i>
+                        <div>
+                            <span>القدرة</span>
+                            <strong>
+                                {% if equipment.power_kw %}
+                                    {{ equipment.power_kw }} kW
+                                {% else %}
+                                    غير محددة
+                                {% endif %}
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="equipment-detail">
+                        <i class="ti ti-calendar"></i>
+                        <div>
+                            <span>تاريخ التركيب</span>
+                            <strong>
+                                {{ equipment.installation_date|date:"Y/m/d"|default:"غير محدد" }}
+                            </strong>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="equipment-card-footer">
+                    <span>
+                        <i class="ti ti-clock"></i>
+                        تاريخ الإضافة:
+                        {{ equipment.created_at|date:"Y/m/d" }}
+                    </span>
+                </div>
+
+            </article>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <!-- Empty State -->
+        <div class="equipment-empty">
+
+            <div class="equipment-empty-icon">
+                <i class="ti ti-package"></i>
+            </div>
+
+            <h3>لا توجد معدات حتى الآن</h3>
+
+            <p>
+                لم تتم إضافة أي معدات بعد.
+                ابدئي بإضافة أول معدة إلى المصنع.
+            </p>
+
+            <a href="{% url 'home:add_equipment' %}"
+               class="btn btn-primary">
+                <i class="ti ti-plus"></i>
+                إضافة أول معدة
+            </a>
+
+        </div>
+
+        {% endif %}
+
+    </section>
+
+</main>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'home/dashboard.js' %}"></script>
+{% endblock %}
