@@ -125,3 +125,12 @@ def equipment_list(request):
     }
 
     return render(request, 'home/equipment.html', context)
+
+
+@login_required
+def services_list(request):
+    return render(request, 'home/services.html')
+
+@login_required
+def ai_assistant(request):
+    return render(request, 'home/ai_assistant.html')
