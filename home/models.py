@@ -23,6 +23,9 @@ class Equipment(models.Model):
     production_line = models.ForeignKey(ProductionLine, on_delete=models.SET_NULL, null=True, blank=True, related_name='equipments', verbose_name="خط الإنتاج")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    device_id = models.CharField(max_length=100, blank=True, null=True, verbose_name="رقم الجهاز (MAC/ID)")
+    device_method = models.CharField(max_length=50, blank=True, null=True, verbose_name="طريقة الربط")
+    device_address = models.CharField(max_length=255, blank=True, null=True, verbose_name="العنوان (IP/Topic)")
 
     class Meta:
         verbose_name = "معدة"
@@ -30,3 +33,24 @@ class Equipment(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.code})" if self.code else self.name
+
+    
+class Sensor(models.Model):
+    SIGNAL_CHOICES = [
+        ('analog', 'تناظري (Analog)'),
+        ('digital', 'رقمي (Digital)'),
+    ]
+    equipment = models.ForeignKey(Equipment, on_delete=models.CASCADE, related_name='sensors', verbose_name="المعدة")
+
+    name = models.CharField(max_length=255, verbose_name="اسم الحساس")
+    signal_type = models.CharField(max_length=20, choices=SIGNAL_CHOICES, default='analog', verbose_name="طبيعة الإشارة")
+    measurement_type = models.CharField(max_length=100, blank=True, null=True, verbose_name="نوع القياس")
+    unit = models.CharField(max_length=50, blank=True, null=True, verbose_name="الوحدة")
+    sensor_model = models.CharField(max_length=100, blank=True, null=True, verbose_name="موديل الحساس")
+
+    class Meta:
+        verbose_name = "حساس"
+        verbose_name_plural = "الحساسات"
+
+    def __str__(self):
+        return f"{self.name} - {self.equipment.name}"
