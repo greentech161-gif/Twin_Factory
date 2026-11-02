@@ -217,12 +217,18 @@
 
                 </div>
 
-                <div class="equipment-card-footer">
+                <div class="equipment-card-footer" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
                     <span>
                         <i class="ti ti-clock"></i>
                         تاريخ الإضافة:
                         {{ equipment.created_at|date:"Y/m/d" }}
                     </span>
+
+                    <a href="{% url 'home:equipment_report' equipment.pk %}"
+                       class="btn btn-outline btn-sm equipment-report-btn">
+                        <i class="ti ti-file-download"></i>
+                        تقرير PDF
+                    </a>
                 </div>
 
             </article>

@@ -1,4 +1,6 @@
 from django.urls import path
+
+from home import report_view
 from . import views
 app_name = 'home'
 urlpatterns = [
@@ -7,4 +9,5 @@ urlpatterns = [
    path('lines/add/', views.add_line, name='add_line'),
    path('equipment/add/', views.add_equipment, name='add_equipment'),
    path('equipment/', views.equipment_list, name='equipment_list'),
+    path("equipment/<int:pk>/report/", report_view.equipment_report_pdf, name="equipment_report"),
 ]
