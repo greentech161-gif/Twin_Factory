@@ -1,7 +1,7 @@
 from django.shortcuts import render,redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from .models import ProductionLine, Equipment
+from .models import ProductionLine, Equipment , Sensor
 
 def landing(request):
     if request.user.is_authenticated:
@@ -53,42 +53,65 @@ def add_line(request):
 @login_required
 def add_equipment(request):
      if request.method == 'POST':
-         eq_name = request.POST.get('eq_name')
-         eq_code = request.POST.get('eq_code')
-         eq_type = request.POST.get('eq_type')
-         eq_line_id = request.POST.get('eq_line') 
-         eq_location = request.POST.get('eq_location')
-         eq_power = request.POST.get('eq_power')
-         eq_date = request.POST.get('eq_date')
+        eq_name = request.POST.get('eq_name')
+        eq_code = request.POST.get('eq_code')
+        eq_type = request.POST.get('eq_type')
+        eq_line_id = request.POST.get('eq_line') 
+        eq_location = request.POST.get('eq_location')
+        eq_power = request.POST.get('eq_power')
+        eq_date = request.POST.get('eq_date')
+        dev_id = request.POST.get('device_id')
+        dev_method = request.POST.get('device_method')
+        dev_address = request.POST.get('device_address')
 
-         if not eq_name:
-             messages.error(request, 'اسم المعدة مطلوب.')
-             return redirect('home:add_equipment')
+        if not eq_name:
+            messages.error(request, 'اسم المعدة مطلوب.')
+            return redirect('home:add_equipment')
 
-         production_line = None
-         if eq_line_id:
-             production_line = ProductionLine.objects.filter(id=eq_line_id).first()
+        production_line = None
+        if eq_line_id:
+            production_line = ProductionLine.objects.filter(id=eq_line_id).first()
 
-         new_equipment = Equipment.objects.create(
+        new_equipment = Equipment.objects.create(
             name=eq_name,
             code=eq_code,
             equipment_type=eq_type,
             location=eq_location,
             power_kw=eq_power if eq_power else None,
             installation_date=eq_date if eq_date else None,
-            production_line=production_line
+            production_line=production_line,
+            device_id=dev_id,
+            device_method=dev_method,
+            device_address=dev_address if dev_method != 'manual' else None
         )
 
-         messages.success(request, 'تم حفظ المعدة بنجاح.')
-         return redirect('home:dashboard')
+        sensor_signals = request.POST.getlist('sensor_signal')
+        sensor_names = request.POST.getlist('sensor_name')
+        sensor_kinds = request.POST.getlist('sensor_kind')
+        sensor_units = request.POST.getlist('sensor_unit')
+        sensor_models = request.POST.getlist('sensor_model')
+
+        for i in range(len(sensor_names)):
+            if sensor_names[i].strip(): 
+                Sensor.objects.create(
+                    equipment=new_equipment,
+                    signal_type=sensor_signals[i],
+                    name=sensor_names[i],
+                    measurement_type=sensor_kinds[i],
+                    unit=sensor_units[i],
+                    sensor_model=sensor_models[i]
+                )
+
+        messages.success(request, 'تم حفظ المعدة وحساساتها بنجاح.')
+        return redirect('home:dashboard')
 
      lines = ProductionLine.objects.all()
-
      context = {
         'lines': lines,
         'selected_line': request.GET.get('selected_line', ''), 
     }
-     return render(request, 'home/add_equipment.html',context)
+     return render(request, 'home/add_equipment.html', context)
+
 
 @login_required
 def equipment_list(request):

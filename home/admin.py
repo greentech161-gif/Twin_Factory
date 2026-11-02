@@ -1,3 +1,6 @@
 from django.contrib import admin
+from .models import ProductionLine , Equipment , Sensor
 
-# Register your models here.
+admin.site.register(ProductionLine)
+admin.site.register(Equipment)
+admin.site.register(Sensor)
