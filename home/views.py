@@ -2,6 +2,7 @@ from django.shortcuts import render,redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from .models import ProductionLine, Equipment , Sensor
+from django.db.models import Count
 
 def landing(request):
     if request.user.is_authenticated:
@@ -119,14 +120,17 @@ def equipment_list(request):
         'production_line'
     ).order_by('-created_at')
 
+    production_lines = ProductionLine.objects.annotate(
+        equipment_count=Count('equipments')
+    ).order_by('name')
+
     context = {
         'equipments': equipments,
         'equipment_count': equipments.count(),
+        'production_lines': production_lines,
     }
 
     return render(request, 'home/equipment.html', context)
-
-
 @login_required
 def services_list(request):
     return render(request, 'home/services.html')

@@ -79,7 +79,76 @@
         <i class="ti ti-chevron-left"></i>
         <span>المعدات</span>
     </nav>
+<section class="production-lines-section">
 
+    <div class="section-header">
+        <div>
+            <h2>خطوط الإنتاج</h2>
+            <p>إدارة ومتابعة خطوط الإنتاج والمعدات التابعة لها</p>
+        </div>
+
+        <a href="{% url 'home:add_line' %}" class="add-line-btn">
+            <span>+</span>
+            إضافة خط إنتاج
+        </a>
+    </div>
+
+    <div class="production-lines-grid">
+        {% for line in production_lines %}
+
+            <div class="production-line-card">
+
+                <div class="line-card-top">
+    <div class="line-icon">
+        <svg xmlns="http://www.w3.org/2000/svg"
+             width="26" height="26"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7"
+             stroke-linecap="round"
+             stroke-linejoin="round">
+            <path d="M3 21V8l7 4V8l7 4V4h4v17H3Z"/>
+            <path d="M7 21v-4h3v4"/>
+            <path d="M14 16h2"/>
+            <path d="M14 19h2"/>
+        </svg>
+    </div>
+</div>
+
+                <div class="line-card-info">
+                    <h3>{{ line.name }}</h3>
+                    <p>
+                        <i class="fas fa-location-dot"></i>
+                        {{ line.location|default:"لم يتم تحديد الموقع" }}
+                    </p>
+                </div>
+
+                <div class="line-card-footer">
+                    <div>
+                        <strong>{{ line.equipment_count }}</strong>
+                        <span>المعدات المرتبطة</span>
+                    </div>
+                </div>
+
+            </div>
+
+        {% empty %}
+
+            <div class="lines-empty-state">
+                <i class="fas fa-industry"></i>
+                <h3>لا توجد خطوط إنتاج</h3>
+                <p>ابدئي بإضافة أول خط إنتاج إلى النظام.</p>
+
+                <a href="{% url 'home:add_line' %}" class="add-line-btn">
+                    + إضافة خط إنتاج
+                </a>
+            </div>
+
+        {% endfor %}
+    </div>
+
+</section>
     <section class="equipment-header">
 
         <div>
