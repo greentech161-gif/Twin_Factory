@@ -1,5 +1,5 @@
 """
-تقرير PDF لمعدة واحدة (G-Tech Nexus).
+تقرير PDF لمعدة واحدة (FactoryTwin Ksa).
 
 هذا الملف لا يعتمد على Django إطلاقاً: يستقبل dict جاهز ويرجع bytes.
 جلب البيانات من الـ models في report_data.py.

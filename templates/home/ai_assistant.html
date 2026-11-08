@@ -5,7 +5,6 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
 <style>
-  /* ===== حاوية المحادثة ===== */
   .chat-container {
     max-width: 800px;
     margin: 0 auto;
@@ -65,7 +64,6 @@
     border-radius: var(--radius-md);
   }
 
-  /* في الواجهة العربية: start = اليمين */
   .chat-messages .user-msg {
     align-self: flex-start;
     color: var(--color-on-dark);
@@ -106,7 +104,6 @@
     border: 1px solid #F0C4C4;
   }
 
-  /* ===== مؤشر الكتابة ===== */
   .typing-dots {
     display: inline-flex;
     gap: 5px;
@@ -134,7 +131,6 @@
     .chat-container .chat-messages { scroll-behavior: auto; }
   }
 
-  /* ===== الفوتر: الاقتراحات + حقل الإدخال ===== */
   .chat-container .card-footer {
     padding: 14px 16px;
     background: var(--color-surface);
@@ -235,8 +231,8 @@
 
     <div class="dash-start">
       <a class="brand" href="{% url 'home:landing' %}">
-        <img src="{% static 'img/logo.png' %}" alt="G-Tech Nexus" class="brand-logo-img">
-        <span class="brand-name">G-Tech Nexus</span>
+        <img src="{% static 'img/logo.png' %}" alt="FactoryTwin Ksa" class="brand-logo-img">
+        <span class="brand-name">FactoryTwin Ksa</span>
       </a>
       <span class="dash-sep" aria-hidden="true"></span>
 
@@ -351,7 +347,6 @@
     chatMessages.scrollTop = chatMessages.scrollHeight;
   }
 
-  // يستخدم textContent بدل innerHTML لمنع حقن الأكواد (XSS)
   function addMessage(className, label, text) {
     const msg = document.createElement('div');
     msg.className = className;
@@ -429,7 +424,7 @@
   }
 
   chatForm.addEventListener('submit', (e) => {
-    e.preventDefault(); // منع إعادة تحميل الصفحة
+    e.preventDefault(); 
     submitMessage(userInput.value);
   });
 
