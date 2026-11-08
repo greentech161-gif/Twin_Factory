@@ -1,7 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
-
-{% block title %}الرئيسية{% endblock %}
+{% block title %}المساعد الذكي{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
@@ -16,7 +15,6 @@
         <img src="{% static 'img/logo.png' %}" alt="G-Tech Nexus" class="brand-logo-img">
         <span class="brand-name">G-Tech Nexus</span>
       </a>
-
       <span class="dash-sep" aria-hidden="true"></span>
 
       <div class="dash-user">
@@ -32,7 +30,6 @@
             <i class="ti ti-user" aria-hidden="true"></i>
             الملف الشخصي
           </a>
-
           <form method="post" action="{% url 'accounts:logout' %}">
             {% csrf_token %}
             <button type="submit" class="dash-menu-item dash-menu-danger">
@@ -42,8 +39,7 @@
           </form>
         </div>
       </div>
-
-    </div> 
+    </div>
 
     <a href="#" class="dash-bell" aria-label="التنبيهات">
       <i class="ti ti-bell" aria-hidden="true"></i>
@@ -53,15 +49,124 @@
       {% endif %}
     </a>
 
-  </div> 
+  </div>
 </header>
+<style>
+  #user-input {
+    border: 1px solid #ced4da !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  #user-input:focus {
+    border-color: #1F7A63 !important;
+    box-shadow: 0 0 0 0.25rem rgba(31, 122, 99, 0.25) !important;
+    outline: none !important;
+  }
+</style>
 {% endblock %}
 
 {% block content %}
+<main class="dash-main container mt-4">
+  <div class="card chat-container shadow-sm" style="max-width: 800px; margin: 0 auto;">
 
- 
+    <div class="card-header bg-dark d-flex align-items-center gap-2">
+      <h3 class="mb-0 fs-5" style="color: #1F7A63;">مساعد G-Tech الذكي</h3>
+    </div>
+
+    <div class="card-body chat-messages" id="chat-messages"
+      style="height: 450px; overflow-y: auto; background-color: #f8f9fa; padding: 20px;">
+      <div class="ai-msg p-3 mb-3 rounded text-dark"
+        style="background-color: #e9ecef; width: fit-content; border: 1px solid #1F7A63; border-radius: 15px; padding: 5px;">
+        <strong>المساعد الذكي:</strong> مرحباً م. {{ user.first_name|default:user.username }}، أنا المساعد التشغيلي، كيف
+        يمكنني مساعدتك في تحليل بيانات الحساسات وكفاءة خطوط الإنتاج اليوم؟
+      </div>
+    </div>
+
+    <div class="card-footer bg-white p-3" style="border-top: 1px solid #e9ecef;">
+
+      <form id="chat-form" style="display: flex; width: 100%; gap: 5px; margin: 0; align-items: center;">
+        {% csrf_token %}
+
+        <input type="text" id="user-input" class="form-control"
+          placeholder="استعلم عن استهلاك الطاقة، الأعطال (Minor/Major)، أو القراءات..." required
+          style="flex: 1; border-radius: 8px; padding: 12px 15px; outline: none; box-shadow: none;">
+
+        <button type="submit" id="send-btn" class="btn btn-primary"
+          style="flex-shrink: 0; border-radius: 8px; padding: 12px 25px; white-space: nowrap; display: flex; align-items: center; gap: 8px;">
+          إرسال <i class="ti ti-send"></i>
+        </button>
+      </form>
+
+    </div>
+
+  </div>
+</main>
+
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'home/dashboard.js' %}"></script>
+<script>
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue; 
+  }
+
+  const chatForm = document.getElementById('chat-form');
+  const userInput = document.getElementById('user-input');
+  const chatMessages = document.getElementById('chat-messages');
+
+  async function sendQueryToAI(userMessageText) {
+    try {
+      const response = await fetch('/ai_assistant/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({ message: userMessageText })
+      });
+
+      const data = await response.json();
+
+      if (data.status === 'success') {
+        console.log("رد جيميناي:", data.response);
+        chatMessages.innerHTML += `<div style="text-align: left; margin: 5px; color: green; background-color: #e9ecef; padding: 10px; border-radius: 10px;"><strong>المساعد الذكي:</strong> ${data.response}</div>`;
+      } else {
+        console.error("حدث خطأ:", data.message);
+        chatMessages.innerHTML += `<div style="color: red; margin: 5px;">خطأ: ${data.message}</div>`;
+      }
+
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    } catch (error) {
+      console.error("خطأ في الاتصال بالسيرفر:", error);
+    }
+  }
+
+  chatForm.addEventListener('submit', (e) => {
+    e.preventDefault(); // منع إعادة تحميل الصفحة
+    const text = userInput.value.trim();
+    if (text) {
+      chatMessages.innerHTML += `<div style="text-align: right; margin: 5px; color: blue; background-color: #e2f0d9; padding: 10px; border-radius: 10px;"><strong>أنت:</strong> ${text}</div>`;
+      userInput.value = '';
+
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      sendQueryToAI(text);
+    }
+  });
+</script>
+
+<script src="{% static 'home/dashboard.js' %}">
+</script>
 {% endblock %}

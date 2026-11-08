@@ -1,6 +1,9 @@
 from django.shortcuts import render,redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+import json
+from django.http import JsonResponse
+from .ai_service import ask_gemini_assistant
 from .models import ProductionLine, Equipment , Sensor
 from django.db.models import Count
 
@@ -137,4 +140,15 @@ def services_list(request):
 
 @login_required
 def ai_assistant(request):
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            user_message = data.get('message', '')
+            ai_response_text = ask_gemini_assistant(user_message)
+           # Return the response without needing to reload the page
+            return JsonResponse({'status': 'success', 'response': ai_response_text})
+
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+            
     return render(request, 'home/ai_assistant.html')
