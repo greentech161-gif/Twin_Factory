@@ -4,7 +4,31 @@
 {% block title %}تسجيل الدخول{% endblock %}
 
 {% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/base.css' %}">
+<link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
 <link rel="stylesheet" href="{% static 'accounts/css/style.css' %}">
+{% endblock %}
+
+{% block header %}
+<header class="dash-topbar">
+  <div class="container dash-topbar-inner">
+
+    <div class="dash-start">
+      <a class="brand" href="{% url 'home:landing' %}">
+        <img src="{% static 'img/logo.png' %}" alt="FactoryTwin Ksa" class="brand-logo-img">
+        <span class="brand-name">FactoryTwin Ksa</span>
+      </a>
+    </div>
+
+    <a href="#" class="dash-bell" aria-label="التنبيهات">
+      <i class="ti ti-bell" aria-hidden="true"></i>
+      <span class="dash-bell-text">التنبيهات</span>
+      {% if alerts_count %}
+      <span class="dash-badge">{% if alerts_count > 99 %}99+{% else %}{{ alerts_count }}{% endif %}</span>
+      {% endif %}
+    </a>
+  </div>
+</header>
 {% endblock %}
 
 {% block content %}
@@ -76,9 +100,9 @@
         </form>
 
         <p class="auth-switch">
-            ليس لديك عندك حساب؟
+            ليس لديك حساب؟
             <a href="{% url 'accounts:register' %}">
-                أنشئي حسابًا جديدًا
+                أنشئ حسابًا جديدًا
             </a>
         </p>
     </div>
