@@ -1,7 +1,11 @@
+{% extends 'base.html' %}
+{% load static %}
 
-{% extends "accounts/account_base.html" %}
+{% block title %}تسجيل الدخول{% endblock %}
 
-{% block title %}تسجيل الدخول | منصة المصنع{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'accounts/css/style.css' %}">
+{% endblock %}
 
 {% block content %}
 <section class="auth-layout">
@@ -79,4 +83,7 @@
         </p>
     </div>
 </section>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'accounts/js/main.js' %}"></script>
 {% endblock %}

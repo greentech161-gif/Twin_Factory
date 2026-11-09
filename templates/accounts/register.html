@@ -1,8 +1,12 @@
 
-{% extends "accounts/account_base.html" %}
+{% extends 'base.html' %}
+{% load static %}
 
-{% block title %}إنشاء حساب | منصة المصنع{% endblock %}
+{% block title %}إنشاء حساب{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'accounts/css/style.css' %}">
+{% endblock %}
 {% block content %}
 <section class="register-layout">
     <div class="section-heading">
@@ -68,4 +72,7 @@
         </p>
     </div>
 </section>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'accounts/js/main.js' %}"></script>
 {% endblock %}

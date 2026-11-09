@@ -1,7 +1,12 @@
 
-{% extends "accounts/account_base.html" %}
+{% extends 'base.html' %}
+{% load static %}
 
-{% block title %}الملف الشخصي | منصة المصنع{% endblock %}
+{% block title %}الملف الشخصي{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'accounts/css/style.css' %}">
+{% endblock %}
 
 {% block content %}
 <section class="profile-layout">
@@ -83,4 +88,7 @@
         </form>
     </div>
 </section>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'accounts/js/main.js' %}"></script>
 {% endblock %}
