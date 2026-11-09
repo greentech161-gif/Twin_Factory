@@ -54,3 +54,35 @@ class Sensor(models.Model):
 
     def __str__(self):
         return f"{self.name} - {self.equipment.name}"
+
+
+class Alert(models.Model):
+    SEVERITY_CHOICES = [
+        ('low', 'منخفض'),
+        ('medium', 'متوسط'),
+        ('high', 'عالي'),
+        ('critical', 'حرج'),
+    ]
+
+    TYPE_CHOICES = [
+        ('temperature', 'حرارة'),
+        ('humidity', 'رطوبة'),
+        ('pressure', 'ضغط'),
+        ('system', 'نظام عام'),
+    ]
+
+    alert_type = models.CharField(max_length=50, choices=TYPE_CHOICES, verbose_name="نوع التنبيه")
+    severity = models.CharField(max_length=20, choices=SEVERITY_CHOICES, verbose_name="الخطورة")
+    source = models.ForeignKey(Equipment, on_delete=models.CASCADE, related_name='alerts', verbose_name="المصدر (المعدة)")
+    message = models.TextField(verbose_name="نص التنبيه")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="وقت التنبيه")
+    is_read = models.BooleanField(default=False, verbose_name="حالة القراءة")
+
+    class Meta:
+        verbose_name = "تنبيه"
+        verbose_name_plural = "التنبيهات"
+
+    def __str__(self):
+        return f"{self.get_severity_display()} - {self.source.name} - {self.get_alert_type_display()}"
+
+
