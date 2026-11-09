@@ -1,6 +1,24 @@
 from django.db import models
+from django.contrib.auth.models import User
 
+
+class Factory(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='factories', null=True, blank=True)
+    name = models.CharField(max_length=255, verbose_name="اسم المصنع")
+    location = models.CharField(max_length=255, blank=True, null=True, verbose_name="موقع المصنع")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "مصنع"
+        verbose_name_plural = "المصانع"
+
+    def __str__(self):
+        return self.name
+
+    
 class ProductionLine(models.Model):
+    factory = models.ForeignKey(Factory, on_delete=models.SET_NULL, null=True, blank=True, related_name='lines', verbose_name="المصنع")
     name = models.CharField(max_length=255, verbose_name="اسم خط الإنتاج")
     location = models.CharField(max_length=255, blank=True, null=True, verbose_name="الموقع")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -77,6 +95,7 @@ class Alert(models.Model):
     message = models.TextField(verbose_name="نص التنبيه")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="وقت التنبيه")
     is_read = models.BooleanField(default=False, verbose_name="حالة القراءة")
+    is_resolved = models.BooleanField(default=False, verbose_name="تم حل المشكلة")
 
     class Meta:
         verbose_name = "تنبيه"

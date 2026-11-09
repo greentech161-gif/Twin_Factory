@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}إعداد المصنع{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'home/forms.css' %}">
+{% endblock %}
+
+{% block header %}
+<header class="dash-topbar">
+  <div class="container dash-topbar-inner">
+
+    <div class="dash-start">
+      <a class="brand" href="{% url 'home:landing' %}">
+        <img src="{% static 'img/logo.png' %}" alt="FactoryTwin Ksa" class="brand-logo-img">
+        <span class="brand-name">FactoryTwin Ksa</span>
+      </a>
+
+      <span class="dash-sep" aria-hidden="true"></span>
+
+      <div class="dash-user">
+        <button type="button" class="dash-user-btn" id="user-menu-btn" aria-haspopup="true" aria-expanded="false"
+          aria-controls="user-menu">
+          <span class="dash-avatar">{{ user.username|first|upper }}</span>
+          <span class="dash-user-name">{{ user.get_full_name|default:user.username }}</span>
+          <i class="ti ti-chevron-down" aria-hidden="true"></i>
+        </button>
+
+        <div class="dash-menu" id="user-menu" hidden>
+          <a href="{% url 'accounts:profile' %}" class="dash-menu-item">
+            <i class="ti ti-user" aria-hidden="true"></i>
+            الملف الشخصي
+          </a>
+
+          <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="dash-menu-item dash-menu-danger">
+              <i class="ti ti-logout" aria-hidden="true"></i>
+              تسجيل الخروج
+            </button>
+          </form>
+        </div>
+      </div>
+    </div> 
+
+    <a href="#" class="dash-bell" aria-label="التنبيهات">
+      <i class="ti ti-bell" aria-hidden="true"></i>
+      <span class="dash-bell-text">التنبيهات</span>
+      {% if alerts_count %}
+      <span class="dash-badge">{% if alerts_count > 99 %}99+{% else %}{{ alerts_count }}{% endif %}</span>
+      {% endif %}
+    </a>
+  </div> 
+</header>
+{% endblock %}
+
+{% block content %}
+<div class="container frm-page">
+    <div class="line-wrap">
+
+        <h1 class="line-title" style="margin-top: 40px;">مرحباً بك👋</h1>
+        <p style="color: var(--color-muted); margin-bottom: 24px;">لنبدأ بإعداد نظامك. الرجاء إدخال بيانات مصنعك الأساسية.</p>
+
+        <form method="post" id="factory-form">
+            {% csrf_token %}
+            <section class="card frm-card">
+                <div class="frm-grid line-one-col">
+                    
+                    <div class="frm-field">
+                        <label for="factory-name">اسم المصنع <span class="frm-req">*</span></label>
+                        <input type="text" id="factory-name" name="factory_name" placeholder="مثال: مصنع الرياض للصناعات" required>
+                    </div>
+                    
+                    <div class="frm-field">
+                        <label for="factory-location">موقع المصنع / المدينة</label>
+                        <input type="text" id="factory-location" name="factory_location" placeholder="مثال: المدينة الصناعية الثانية">
+                    </div>
+
+                </div>
+
+                <div class="line-actions" style="margin-top: 20px;">
+                    <button type="submit" class="btn btn-primary">حفظ والبدء</button> 
+                    <!-- <a href="{% url 'home:dashboard' %}" class="btn btn-outline">تخطي مؤقتاً</a> -->
+                </div>
+            </section>
+        </form>
+
+    </div>
+</div>
+{% endblock %}

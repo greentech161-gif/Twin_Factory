@@ -1,0 +1,272 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}مدير النظام{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'home/super_admin.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
+{% endblock %}
+
+{% block header %}
+<header class="dash-topbar">
+    <div class="container dash-topbar-inner">
+
+        <div class="dash-start">
+
+            <a class="brand" href="{% url 'home:landing' %}">
+                <img src="{% static 'img/logo.png' %}" alt="FactoryTwin Ksa" class="brand-logo-img">
+                <span class="brand-name">FactoryTwin Ksa</span>
+            </a>
+
+            <span class="dash-sep" aria-hidden="true"></span>
+
+            <div class="dash-user">
+                <button type="button" class="dash-user-btn" id="user-menu-btn" aria-haspopup="true"
+                    aria-expanded="false" aria-controls="user-menu">
+                    <span class="dash-avatar">{{ user.username|first|upper }}</span>
+                    <span class="dash-user-name">{{ user.get_full_name|default:user.username }}</span>
+                    <i class="ti ti-chevron-down" aria-hidden="true"></i>
+                </button>
+
+                <div class="dash-menu" id="user-menu" hidden>
+                    <a href="{% url 'accounts:profile' %}" class="dash-menu-item">
+                        <i class="ti ti-user" aria-hidden="true"></i>
+                        الملف الشخصي
+                    </a>
+
+                    <form method="post" action="{% url 'accounts:logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="dash-menu-item dash-menu-danger">
+                            <i class="ti ti-logout" aria-hidden="true"></i>
+                            تسجيل الخروج
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <a href="#" class="dash-bell" aria-label="التنبيهات">
+            <i class="ti ti-bell" aria-hidden="true"></i>
+            <span class="dash-bell-text">التنبيهات</span>
+            {% if alerts_count %}
+            <span class="dash-badge">{% if alerts_count > 99 %}99+{% else %}{{ alerts_count }}{% endif %}</span>
+            {% endif %}
+        </a>
+    </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<div class="sa-container">
+    <div class="sa-header-text">
+        <h2 class="fw-bold">لوحة الإدارة المركزية (G-Tech)</h2>
+        <p class="text-muted">متابعة المستخدمين والمصانع والتنبيهات في النظام</p>
+    </div>
+
+    <!-- بطاقات الإحصائيات (KPIs) -->
+    <div class="sa-kpi-grid">
+        <div class="sa-kpi-card">
+            <h5><i class="ti ti-users"></i> إجمالي المستخدمين</h5>
+            <h2>{{ total_users|default:"0" }}</h2>
+        </div>
+        <div class="sa-kpi-card">
+            <h5><i class="ti ti-building-factory-2"></i> إجمالي المصانع</h5>
+            <h2>{{ total_factories|default:"0" }}</h2>
+        </div>
+        <div class="sa-kpi-card">
+            <h5><i class="ti ti-cpu"></i>إجمالي المعدات</h5>
+            <!-- المتغير total_equipment أو إجمالي المعدات ستمرره زميلتك -->
+            <h2>{{ total_equipment|default:"0" }}</h2>
+        </div>
+        <div class="sa-kpi-card alert-kpi">
+            <h5><i class="ti ti-alert-triangle"></i> تنبيهات حرجة نشطة</h5>
+            <h2>{{ critical_alerts|default:"0" }}</h2>
+        </div>
+    </div>
+
+    <div class="sa-section-header">
+        <h3>المستخدمون</h3>
+    </div>
+
+    <div class="sa-card mb-5">
+        <div class="p-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-3"
+            style="background-color: #ffffff !important;">
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-success px-4 rounded-pill">الكل</button>
+                <button type="button" class="btn btn-sm btn-light border px-4 rounded-pill text-dark">نشط</button>
+                <button type="button" class="btn btn-sm btn-light border px-4 rounded-pill text-dark">موقوف</button>
+            </div>
+
+            <div class="search-box position-relative" style="min-width: 280px;">
+                <input type="text" id="userSearchInput"
+                    class="form-control form-control-sm pe-5 ps-3 bg-white text-dark border rounded-pill"
+                    placeholder="ابحث باسم أو بريد">
+                <i class="ti ti-search position-absolute top-50 end-0 translate-middle-y me-3 text-muted"></i>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="sa-table" id="usersTable">
+                <thead>
+                    <tr>
+                        <th>المستخدم</th>
+                        <th>المصنع</th>
+                        <th>تاريخ التسجيل</th>
+                        <th>آخر دخول</th>
+                        <th>الحالة</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>
+                            <strong>Sara Al-Harbi</strong><br>
+                            <small class="text-muted">sara@example.com</small>
+                        </td>
+                        <td>مصنع الأمل</td>
+                        <td>2026/09/12</td>
+                        <td>اليوم</td>
+                        <td>
+                            <span class="sa-badge bg-success-dim text-success">نشط</span>
+                        </td>
+                        <td>
+                            <button class="sa-icon-btn" title="إيقاف مؤقت"><i class="ti ti-player-pause"></i></button>
+                            <button class="sa-icon-btn text-danger" title="حذف"><i class="ti ti-trash"></i></button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <strong>Mona Al-Zahrani</strong><br>
+                            <small class="text-muted">mona@example.com</small>
+                        </td>
+                        <td>لم يُنشأ بعد</td>
+                        <td>2026/10/20</td>
+                        <td>قبل أسبوعين</td>
+                        <td>
+                            <span class="sa-badge bg-dark-dim text-muted"
+                                style="background-color: #333; color: #aaa;">موقوف</span>
+                        </td>
+                        <td>
+                            <button class="sa-icon-btn" title="تفعيل"><i class="ti ti-player-play"></i></button>
+                            <button class="sa-icon-btn text-danger" title="حذف"><i class="ti ti-trash"></i></button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="sa-section-header d-flex justify-content-between align-items-center">
+        <h3>المصانع</h3>
+    </div>
+
+    <div class="custom-accordion">
+        <div class="accordion-card">
+            <button type="button" class="accordion-header-btn">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="ti ti-building" style="color: #1F7A63;"></i>
+                    <strong>مصنع الأمل</strong>
+                    <span class="text-muted fs-6 fw-normal ms-2">· جدة</span>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-muted fs-7">3 خطوط · 12 معدة</span>
+                    <span
+                        class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1">2
+                        تنبيه حرج</span>
+                    <i class="ti ti-chevron-down text-muted"></i>
+                </div>
+            </button>
+            <div class="accordion-body-content">
+                <div class="p-3 text-muted">تفاصيل الخطوط والمعدات التابعة لمصنع الأمل...</div>
+            </div>
+        </div>
+
+        <div class="accordion-card">
+            <button type="button" class="accordion-header-btn">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="ti ti-building" style="color: #1F7A63;"></i>
+                    <strong>مصنع النور</strong>
+                    <span class="text-muted fs-6 fw-normal ms-2">· الرياض</span>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-muted fs-7">2 خطوط · 8 معدات</span>
+                    <span
+                        class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1">مستقر</span>
+                    <i class="ti ti-chevron-down text-muted"></i>
+                </div>
+            </button>
+            <div class="accordion-body-content">
+                <div class="table-responsive">
+                    <table class="sa-table sa-table-inner">
+                        <thead>
+                            <tr>
+                                <th>خط الإنتاج</th>
+                                <th>المعدة</th>
+                                <th>التنبيهات النشطة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="align-middle">خط التعبئة</td>
+                                <td class="align-middle">
+                                    <strong>ضاغط الهواء</strong> <br><small class="text-muted">AC-03</small>
+                                </td>
+                                <td class="align-middle">
+                                    <span class="sa-badge bg-success-dim text-success">مستقرة </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="align-middle">خط التغليف</td>
+                                <td class="align-middle">
+                                    <strong>مضخة المياه</strong> <br><small class="text-muted">WP-04</small>
+                                </td>
+                                <td class="align-middle">
+                                    <span class="sa-badge alert-critical mb-1">حرارة (عالي)</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const accordionCards = document.querySelectorAll('.accordion-card');
+        accordionCards.forEach(card => {
+            const btn = card.querySelector('.accordion-header-btn');
+            const content = card.querySelector('.accordion-body-content');
+            btn.addEventListener('click', function () {
+                const isOpen = card.classList.contains('is-open');
+                if (!isOpen) {
+                    card.classList.add('is-open');
+                    content.style.maxHeight = content.scrollHeight + 'px';
+                } else {
+                    card.classList.remove('is-open');
+                    content.style.maxHeight = null;
+                }
+            });
+        });
+
+        // Search logic 
+        const searchInput = document.getElementById('userSearchInput');
+        const tableRows = document.querySelectorAll('#usersTable tbody tr');
+
+        if (searchInput) {
+            searchInput.addEventListener('keyup', function (e) {
+                const term = e.target.value.toLowerCase();
+                tableRows.forEach(row => {
+                    const text = row.textContent.toLowerCase();
+                    row.style.display = text.includes(term) ? '' : 'none';
+                });
+            });
+        }
+    });
+</script>
+<script src="{% static 'home/dashboard.js' %}"></script>
+{% endblock %}

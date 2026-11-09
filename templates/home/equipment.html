@@ -14,21 +14,15 @@
 
         <div class="dash-start">
             <a class="brand" href="{% url 'home:landing' %}">
-                <img src="{% static 'img/logo.png' %}"
-                     alt="FactoryTwin Ksa"
-                     class="brand-logo-img">
+                <img src="{% static 'img/logo.png' %}" alt="FactoryTwin Ksa" class="brand-logo-img">
                 <span class="brand-name">FactoryTwin Ksa</span>
             </a>
 
             <span class="dash-sep" aria-hidden="true"></span>
 
             <div class="dash-user">
-                <button type="button"
-                        class="dash-user-btn"
-                        id="user-menu-btn"
-                        aria-haspopup="true"
-                        aria-expanded="false"
-                        aria-controls="user-menu">
+                <button type="button" class="dash-user-btn" id="user-menu-btn" aria-haspopup="true"
+                    aria-expanded="false" aria-controls="user-menu">
 
                     <span class="dash-avatar">
                         {{ user.username|first|upper }}
@@ -42,16 +36,14 @@
                 </button>
 
                 <div class="dash-menu" id="user-menu" hidden>
-                    <a href="{% url 'accounts:profile' %}"
-                       class="dash-menu-item">
+                    <a href="{% url 'accounts:profile' %}" class="dash-menu-item">
                         <i class="ti ti-user"></i>
                         الملف الشخصي
                     </a>
 
                     <form method="post" action="{% url 'accounts:logout' %}">
                         {% csrf_token %}
-                        <button type="submit"
-                                class="dash-menu-item dash-menu-danger">
+                        <button type="submit" class="dash-menu-item dash-menu-danger">
                             <i class="ti ti-logout"></i>
                             تسجيل الخروج
                         </button>
@@ -79,45 +71,40 @@
         <i class="ti ti-chevron-left"></i>
         <span>المعدات</span>
     </nav>
-<section class="production-lines-section">
+    <section class="production-lines-section">
 
-    <div class="section-header">
-        <div>
-            <h2>خطوط الإنتاج</h2>
-            <p>إدارة ومتابعة خطوط الإنتاج والمعدات التابعة لها</p>
+        <div class="section-header">
+            <div>
+                <h2>خطوط الإنتاج</h2>
+                <p>إدارة ومتابعة خطوط الإنتاج والمعدات التابعة لها</p>
+            </div>
+
+            <a href="{% url 'home:add_line' %}" class="add-line-btn">
+                <span>+</span>
+                إضافة خط إنتاج
+            </a>
         </div>
 
-        <a href="{% url 'home:add_line' %}" class="add-line-btn">
-            <span>+</span>
-            إضافة خط إنتاج
-        </a>
-    </div>
-
-    <div class="production-lines-grid">
-        {% for line in production_lines %}
+        <div class="production-lines-grid">
+            {% for line in production_lines %}
 
             <div class="production-line-card">
 
                 <div class="line-card-top">
-    <div class="line-icon">
-        <svg xmlns="http://www.w3.org/2000/svg"
-             width="26" height="26"
-             viewBox="0 0 24 24"
-             fill="none"
-             stroke="currentColor"
-             stroke-width="1.7"
-             stroke-linecap="round"
-             stroke-linejoin="round">
-            <path d="M3 21V8l7 4V8l7 4V4h4v17H3Z"/>
-            <path d="M7 21v-4h3v4"/>
-            <path d="M14 16h2"/>
-            <path d="M14 19h2"/>
-        </svg>
-    </div>
-</div>
+                    <div class="line-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 21V8l7 4V8l7 4V4h4v17H3Z" />
+                            <path d="M7 21v-4h3v4" />
+                            <path d="M14 16h2" />
+                            <path d="M14 19h2" />
+                        </svg>
+                    </div>
+                </div>
 
                 <div class="line-card-info">
                     <h3>{{ line.name }}</h3>
+                    <p class="text-primary mb-1">المصنع: {{ line.factory.name|default:"غير محدد" }}</p>
                     <p>
                         <i class="fas fa-location-dot"></i>
                         {{ line.location|default:"لم يتم تحديد الموقع" }}
@@ -133,7 +120,7 @@
 
             </div>
 
-        {% empty %}
+            {% empty %}
 
             <div class="lines-empty-state">
                 <i class="fas fa-industry"></i>
@@ -145,10 +132,10 @@
                 </a>
             </div>
 
-        {% endfor %}
-    </div>
+            {% endfor %}
+        </div>
 
-</section>
+    </section>
     <section class="equipment-header">
 
         <div>
@@ -156,8 +143,7 @@
             <p>إدارة واستعراض جميع المعدات المسجلة في المصنع.</p>
         </div>
 
-        <a href="{% url 'home:add_equipment' %}"
-           class="btn btn-primary">
+        <a href="{% url 'home:add_equipment' %}" class="btn btn-primary">
             <i class="ti ti-plus"></i>
             إضافة معدة
         </a>
@@ -213,9 +199,9 @@
 
                         <span>
                             {% if equipment.code %}
-                                {{ equipment.code }}
+                            {{ equipment.code }}
                             {% else %}
-                                بدون رمز
+                            بدون رمز
                             {% endif %}
                         </span>
                     </div>
@@ -239,9 +225,9 @@
                             <span>خط الإنتاج</span>
                             <strong>
                                 {% if equipment.production_line %}
-                                    {{ equipment.production_line.name }}
+                                {{ equipment.production_line.name }}
                                 {% else %}
-                                    بدون خط
+                                بدون خط
                                 {% endif %}
                             </strong>
                         </div>
@@ -263,9 +249,9 @@
                             <span>القدرة</span>
                             <strong>
                                 {% if equipment.power_kw %}
-                                    {{ equipment.power_kw }} kW
+                                {{ equipment.power_kw }} kW
                                 {% else %}
-                                    غير محددة
+                                غير محددة
                                 {% endif %}
                             </strong>
                         </div>
@@ -283,7 +269,8 @@
 
                 </div>
 
-                <div class="equipment-card-footer" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                <div class="equipment-card-footer"
+                    style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
                     <span>
                         <i class="ti ti-clock"></i>
                         تاريخ الإضافة:
@@ -291,7 +278,7 @@
                     </span>
 
                     <a href="{% url 'home:equipment_report' equipment.pk %}"
-                       class="btn btn-outline btn-sm equipment-report-btn">
+                        class="btn btn-outline btn-sm equipment-report-btn">
                         <i class="ti ti-file-download"></i>
                         تقرير PDF
                     </a>
@@ -317,8 +304,7 @@
                 ابدئي بإضافة أول معدة إلى المصنع.
             </p>
 
-            <a href="{% url 'home:add_equipment' %}"
-               class="btn btn-primary">
+            <a href="{% url 'home:add_equipment' %}" class="btn btn-primary">
                 <i class="ti ti-plus"></i>
                 إضافة أول معدة
             </a>

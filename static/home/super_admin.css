@@ -1,0 +1,209 @@
+/* الخلفية الأساسية للوحة الإدارة (الوضع الفاتح) */
+body {
+    background-color: #f4f6f9 !important; 
+    color: #212529;
+}
+
+.sa-container {
+    padding: 32px 16px 48px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.sa-header-text h2 {
+    margin-bottom: 4px;
+    font-size: 1.8rem;
+    color: #1F7A63; /* لون الهوية الخاص بك */
+}
+
+/* بطاقات الـ KPI */
+.sa-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 16px;
+    margin-top: 32px;
+    margin-bottom: 40px;
+}
+
+.sa-kpi-card {
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+}
+
+.sa-kpi-card h5 {
+    color: #6c757d;
+    font-size: 1rem;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sa-kpi-card h2 {
+    color: #212529;
+    font-size: 2.5rem;
+    margin: 0;
+    font-weight: 700;
+}
+
+.alert-kpi h2 { color: #dc3545 !important; }
+
+/* الجداول والكروت */
+/* تنسيق شريط البحث والفلترة العلوي للجدول */
+.sa-filter-bar {
+    background-color: #f8f9fa !important;
+    border-bottom: 1px solid #dee2e6 !important;
+}
+
+.sa-filter-bar .btn-outline-secondary {
+    color: #495057 !important;
+    background-color: #e9ecef;
+}
+
+.sa-filter-bar .btn-outline-secondary:hover {
+    background-color: #dde2e6;
+    color: #212529 !important;
+}
+
+.search-box input {
+    background-color: #ffffff !important;
+    color: #212529 !important;
+    border-color: #ced4da !important;
+}
+
+.search-box input:focus {
+    border-color: #1F7A63 !important;
+    box-shadow: 0 0 0 0.2rem rgba(31, 122, 99, 0.25) !important;
+}
+
+.sa-card {
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+}
+
+.sa-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    border-bottom: 2px solid #e5e7eb;
+    padding-bottom: 8px;
+}
+
+.sa-section-header h3 {
+    color: #212529;
+    font-weight: 600;
+    font-size: 1.4rem;
+}
+
+.sa-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: #212529;
+}
+
+.sa-table th {
+    background-color: #f8f9fa;
+    color: #495057;
+    font-weight: 600;
+    padding: 16px;
+    text-align: right;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.sa-table td {
+    padding: 16px;
+    border-bottom: 1px solid #e5e7eb;
+    vertical-align: middle;
+}
+
+.sa-table tr:hover {
+    background-color: #f8f9fa;
+}
+
+/* الأزرار والشارات (Badges) */
+.sa-icon-btn {
+    background: #ffffff;
+    border: 1px solid #ced4da;
+    color: #6c757d;
+    border-radius: 6px;
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.sa-icon-btn:hover {
+    background: #e9ecef;
+    color: #212529;
+}
+
+.sa-badge {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.bg-success-dim { background-color: rgba(31, 122, 99, 0.15); }
+.text-success { color: #1F7A63 !important; }
+.bg-light-dim { background-color: #f1f3f5; color: #6c757d; }
+
+/* ألوان التنبيهات */
+.alert-critical { background-color: #f8d7da; color: #842029; border: 1px solid #f5c2c7;}
+.alert-high { background-color: #fff3cd; color: #664d03; border: 1px solid #ffecb5;}
+.alert-medium { background-color: #cff4fc; color: #055160; border: 1px solid #b6effb;}
+.alert-low { background-color: #e2e3e5; color: #41464b; border: 1px solid #d3d6d8;}
+
+/* قائمة المصانع المنسدلة (Accordion) */
+.custom-accordion { display: flex; flex-direction: column; gap: 12px; }
+
+.accordion-card {
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+}
+
+.accordion-header-btn {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: 0.2s;
+    color: #212529;
+}
+
+.accordion-header-btn:hover { background-color: #f8f9fa; }
+
+.accordion-card.is-open .accordion-header-btn {
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.accordion-card.is-open .ti-chevron-down {
+    transform: rotate(180deg);
+}
+
+.accordion-body-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease-out;
+    background-color: #fafbfc;
+}
+
+.sa-table-inner th { background-color: #fafbfc; }

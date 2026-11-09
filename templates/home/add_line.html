@@ -76,6 +76,17 @@
 
             <section class="card frm-card">
                 <div class="frm-grid line-one-col">
+
+                    <div class="frm-field">
+                        <label for="line-factory">المصنع التابع له <span class="frm-req">*</span></label>
+                        <select id="line-factory" name="factory_id" required>
+                            <option value="">اختر المصنع...</option>
+                            {% for factory in factories %}
+                            <option value="{{ factory.pk }}">{{ factory.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
                     <div class="frm-field">
                         <label for="line-name">اسم خط الإنتاج <span class="frm-req">*</span></label>
                         <input type="text" id="line-name" name="line_name" placeholder="مثال: خط التعبئة والتغليف"

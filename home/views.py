@@ -4,7 +4,7 @@ from django.contrib import messages
 import json
 from django.http import JsonResponse
 from .ai_service import ask_gemini_assistant
-from .models import ProductionLine, Equipment , Sensor
+from .models import ProductionLine, Equipment , Sensor , Factory
 from django.db.models import Count
 
 def landing(request):
@@ -14,6 +14,8 @@ def landing(request):
 
 @login_required
 def dashboard(request):
+      if Factory.objects.filter(user=request.user).count()==0:
+          return redirect('home:add_factory')
       context = {
         'alerts_count': 3,        
         'devices_count': 14,
@@ -29,16 +31,19 @@ def add_line(request):
     if request.method == 'POST':
         line_name = request.POST.get('line_name')
         line_location = request.POST.get('line_location')
+        factory_id = request.POST.get('factory_id') 
         selected_equipment_ids = request.POST.getlist('equipment') 
         action = request.POST.get('action') 
 
         if not line_name:
             messages.error(request, 'اسم خط الإنتاج مطلوب.')
             return redirect('home:add_line') 
-
+        
+        selected_factory = Factory.objects.filter(id=factory_id).first()   
         new_line = ProductionLine.objects.create(
             name=line_name,
-            location=line_location
+            location=line_location,
+            factory=selected_factory
         )
 
         if selected_equipment_ids:
@@ -48,11 +53,14 @@ def add_line(request):
         return redirect('home:dashboard')
        
     free_equipment = Equipment.objects.filter(production_line__isnull=True)
+    factories = Factory.objects.filter(user= request.user) 
     
     context = {
-        'free_equipment': free_equipment
+        'free_equipment': free_equipment,
+        'factories': factories
     }
     return render(request, 'home/add_line.html', context)
+
 
 @login_required
 def add_equipment(request):
@@ -123,7 +131,9 @@ def equipment_list(request):
         'production_line'
     ).order_by('-created_at')
 
-    production_lines = ProductionLine.objects.annotate(
+    production_lines = ProductionLine.objects.select_related(
+        'factory'
+    ).annotate(
         equipment_count=Count('equipments')
     ).order_by('name')
 
@@ -134,6 +144,8 @@ def equipment_list(request):
     }
 
     return render(request, 'home/equipment.html', context)
+
+
 @login_required
 def services_list(request):
     return render(request, 'home/services.html')
@@ -152,3 +164,29 @@ def ai_assistant(request):
             return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
             
     return render(request, 'home/ai_assistant.html')
+
+
+@login_required
+def add_factory(request):
+    if request.method == 'POST':
+        factory_name = request.POST.get('factory_name')
+        factory_location = request.POST.get('factory_location')
+
+        if not factory_name:
+            messages.error(request, 'اسم المصنع مطلوب.')
+            return redirect('home:add_factory')
+
+        Factory.objects.create(
+            name=factory_name,
+            location=factory_location,
+            user=request.user 
+        )
+        messages.success(request, 'تم إنشاء مصنعك بنجاح! يمكنك الآن إضافة خطوط الإنتاج.')
+        return redirect('home:dashboard')
+
+    return render(request, 'home/add_factory.html')
+
+
+@login_required
+def super_admin(request):     
+    return render(request, 'home/super_admin.html')
