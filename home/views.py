@@ -151,6 +151,10 @@ def services_list(request):
     return render(request, 'home/services.html')
 
 @login_required
+def realtime_data(request):
+    return render(request, 'home/realtime_data.html')
+
+@login_required
 def ai_assistant(request):
     if request.method == 'POST':
         try:
