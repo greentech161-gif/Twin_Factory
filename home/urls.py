@@ -15,4 +15,5 @@ urlpatterns = [
    path('factory/add/', views.add_factory, name='add_factory'),
    path('super_admin/', views.super_admin, name='super_admin'),
    path('realtime_data/', views.realtime_data, name='realtime_data'),
+   
 ]
