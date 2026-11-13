@@ -1,0 +1,91 @@
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, render
+from django.views.decorators.http import require_GET, require_POST
+
+from .models import Alert
+
+
+def user_alerts(user):
+    """تنبيهات المستخدم: المعدة -> خط الإنتاج -> المصنع -> المستخدم (بدون المخفي)."""
+    return Alert.objects.filter(
+        source__production_line__factory__user=user,
+        is_hidden=False,
+    )
+
+
+def unread_count(user):
+    return user_alerts(user).filter(is_read=False).count()
+
+
+def _serialize(alert):
+    return {
+        "id": alert.id,
+        "type": alert.alert_type,
+        "type_label": alert.get_alert_type_display(),
+        "severity": alert.severity,
+        "severity_label": alert.get_severity_display(),
+        "message": alert.message,
+        "equipment": alert.source.name,
+        "created_at": alert.created_at.isoformat(),
+        "is_read": alert.is_read,
+        "is_resolved": alert.is_resolved,
+    }
+
+
+@login_required
+def alerts_page(request):
+    alerts = user_alerts(request.user).select_related("source")
+    context = {
+        "alerts": alerts,
+        "unread_count": unread_count(request.user),
+        "severity_choices": Alert.SEVERITY_CHOICES,
+    }
+    return render(request, "home/alerts.html", context)
+
+
+@login_required
+@require_GET
+def alerts_api(request):
+    qs = user_alerts(request.user).select_related("source")
+    severity = request.GET.get("severity")
+    if severity:
+        qs = qs.filter(severity=severity)
+    if request.GET.get("unread") == "1":
+        qs = qs.filter(is_read=False)
+    return JsonResponse({
+        "alerts": [_serialize(a) for a in qs],
+        "count": qs.count(),
+        "unread_count": unread_count(request.user),
+    })
+
+
+@login_required
+@require_GET
+def alerts_count_api(request):
+    return JsonResponse({"unread_count": unread_count(request.user)})
+
+
+@login_required
+@require_POST
+def alert_mark_read(request, pk):
+    alert = get_object_or_404(user_alerts(request.user), pk=pk)
+    alert.is_read = True
+    alert.save(update_fields=["is_read"])
+    return JsonResponse({"ok": True, "unread_count": unread_count(request.user)})
+
+
+@login_required
+@require_POST
+def alert_mark_all_read(request):
+    user_alerts(request.user).filter(is_read=False).update(is_read=True)
+    return JsonResponse({"ok": True, "unread_count": 0})
+
+
+@login_required
+@require_POST
+def alert_delete(request, pk):
+    alert = get_object_or_404(user_alerts(request.user), pk=pk)
+    alert.is_hidden = True
+    alert.save(update_fields=["is_hidden"])
+    return JsonResponse({"ok": True, "unread_count": unread_count(request.user)})

@@ -6,6 +6,7 @@ from django.http import JsonResponse
 from .ai_service import ask_gemini_assistant
 from .models import ProductionLine, Equipment , Sensor , Factory
 from django.db.models import Count
+from .alerts_views import unread_count
 
 def landing(request):
     if request.user.is_authenticated:
@@ -17,7 +18,7 @@ def dashboard(request):
       if Factory.objects.filter(user=request.user).count()==0:
           return redirect('home:add_factory')
       context = {
-        'alerts_count': 3,        
+        'alerts_count': unread_count(request.user),
         'devices_count': 14,
         'monthly_usage': '1,240',
         'equipment_count': 14,
