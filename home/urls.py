@@ -1,6 +1,6 @@
 from django.urls import path
 
-from home import report_view, services_view
+from home import report_view, services_view, alerts_views
 from . import views
 app_name = 'home'
 urlpatterns = [
@@ -15,5 +15,12 @@ urlpatterns = [
    path('factory/add/', views.add_factory, name='add_factory'),
    path('super_admin/', views.super_admin, name='super_admin'),
    path('realtime_data/', views.realtime_data, name='realtime_data'),
-   
+
+   # التنبيهات
+   path('alerts/', alerts_views.alerts_page, name='alerts'),
+   path('alerts/api/', alerts_views.alerts_api, name='alerts_api'),
+   path('alerts/api/count/', alerts_views.alerts_count_api, name='alerts_count_api'),
+   path('alerts/api/read-all/', alerts_views.alert_mark_all_read, name='alert_mark_all_read'),
+   path('alerts/api/<int:pk>/read/', alerts_views.alert_mark_read, name='alert_mark_read'),
+   path('alerts/api/<int:pk>/delete/', alerts_views.alert_delete, name='alert_delete'),
 ]

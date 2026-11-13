@@ -96,6 +96,7 @@ class Alert(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="وقت التنبيه")
     is_read = models.BooleanField(default=False, verbose_name="حالة القراءة")
     is_resolved = models.BooleanField(default=False, verbose_name="تم حل المشكلة")
+    is_hidden = models.BooleanField(default=False, verbose_name="مخفي")
 
     class Meta:
         verbose_name = "تنبيه"
@@ -103,5 +104,3 @@ class Alert(models.Model):
 
     def __str__(self):
         return f"{self.get_severity_display()} - {self.source.name} - {self.get_alert_type_display()}"
-
-
