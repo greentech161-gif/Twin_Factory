@@ -7,6 +7,8 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from audit.services import log_action
+
 from .models import Alert, Equipment, Factory
 
 
@@ -101,6 +103,10 @@ def toggle_user_active(request, pk):
 
     user.is_active = not user.is_active
     user.save(update_fields=["is_active"])
+    log_action(
+        f"{'تفعيل' if user.is_active else 'إيقاف'} المستخدم {user.username}",
+        user=request.user,
+    )
     messages.success(
         request,
         "تم تفعيل المستخدم." if user.is_active else "تم إيقاف المستخدم مؤقتًا.",

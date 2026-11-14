@@ -58,9 +58,12 @@
 
 {% block content %}
 <div class="sa-container">
-    <div class="sa-header-text">
-        <h2 class="fw-bold">لوحة الإدارة المركزية (G-Tech)</h2>
-        <p class="text-muted">متابعة المستخدمين والمصانع والتنبيهات في النظام</p>
+    <div class="sa-header-text d-flex justify-content-between align-items-start flex-wrap gap-3">
+        <div>
+            <h2 class="fw-bold">لوحة الإدارة المركزية (G-Tech)</h2>
+            <p class="text-muted">متابعة المستخدمين والمصانع والتنبيهات في النظام</p>
+        </div>
+        <a href="{% url 'audit:log' %}" class="btn btn-success rounded-pill px-4">سجل التدقيق</a>
     </div>
 
     <div class="sa-kpi-grid">
