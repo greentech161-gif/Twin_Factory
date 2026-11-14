@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'consumption',      
     'accounts',
     'home',
+    'audit',
 
 ]
 

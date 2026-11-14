@@ -3,6 +3,8 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_GET, require_POST
 
+from audit.services import log_action
+
 from .models import Alert
 
 
@@ -72,13 +74,16 @@ def alert_mark_read(request, pk):
     alert = get_object_or_404(user_alerts(request.user), pk=pk)
     alert.is_read = True
     alert.save(update_fields=["is_read"])
+    log_action(f"تعليم تنبيه كمقروء (#{alert.id}): {alert.message[:60]}", user=request.user)
     return JsonResponse({"ok": True, "unread_count": unread_count(request.user)})
 
 
 @login_required
 @require_POST
 def alert_mark_all_read(request):
-    user_alerts(request.user).filter(is_read=False).update(is_read=True)
+    count = user_alerts(request.user).filter(is_read=False).update(is_read=True)
+    if count:
+        log_action(f"تعليم {count} تنبيه كمقروء", user=request.user)
     return JsonResponse({"ok": True, "unread_count": 0})
 
 
@@ -88,4 +93,5 @@ def alert_delete(request, pk):
     alert = get_object_or_404(user_alerts(request.user), pk=pk)
     alert.is_hidden = True
     alert.save(update_fields=["is_hidden"])
+    log_action(f"حذف تنبيه (#{alert.id}): {alert.message[:60]}", user=request.user)
     return JsonResponse({"ok": True, "unread_count": unread_count(request.user)})
