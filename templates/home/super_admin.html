@@ -90,9 +90,9 @@
         <div class="p-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-3"
             style="background-color: #ffffff !important;">
             <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-sm btn-success px-4 rounded-pill">الكل</button>
-                <button type="button" class="btn btn-sm btn-light border px-4 rounded-pill text-dark">نشط</button>
-                <button type="button" class="btn btn-sm btn-light border px-4 rounded-pill text-dark">موقوف</button>
+                <a href="?status=all" class="btn btn-sm px-4 rounded-pill {% if status == 'all' %}btn-success{% else %}btn-light border text-dark{% endif %}">الكل</a>
+                <a href="?status=active" class="btn btn-sm px-4 rounded-pill {% if status == 'active' %}btn-success{% else %}btn-light border text-dark{% endif %}">نشط</a>
+                <a href="?status=suspended" class="btn btn-sm px-4 rounded-pill {% if status == 'suspended' %}btn-success{% else %}btn-light border text-dark{% endif %}">موقوف</a>
             </div>
 
             <div class="search-box position-relative" style="min-width: 280px;">
@@ -116,39 +116,42 @@
                     </tr>
                 </thead>
                 <tbody>
+                    {% for u in users %}
                     <tr>
                         <td>
-                            <strong>Sara Al-Harbi</strong><br>
-                            <small class="text-muted">sara@example.com</small>
+                            <strong>{{ u.name }}</strong><br>
+                            <small class="text-muted">{{ u.email }}</small>
                         </td>
-                        <td>مصنع الأمل</td>
-                        <td>2026/09/12</td>
-                        <td>اليوم</td>
+                        <td>{{ u.factories }}</td>
+                        <td>{{ u.date_joined|date:"Y/m/d" }}</td>
                         <td>
+                            {% if u.last_login %}{{ u.last_login|date:"Y/m/d" }}{% else %}لم يدخل بعد{% endif %}
+                        </td>
+                        <td>
+                            {% if u.is_active %}
                             <span class="sa-badge bg-success-dim text-success">نشط</span>
-                        </td>
-                        <td>
-                            <button class="sa-icon-btn" title="إيقاف مؤقت"><i class="ti ti-player-pause"></i></button>
-                            <button class="sa-icon-btn text-danger" title="حذف"><i class="ti ti-trash"></i></button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>
-                            <strong>Mona Al-Zahrani</strong><br>
-                            <small class="text-muted">mona@example.com</small>
-                        </td>
-                        <td>لم يُنشأ بعد</td>
-                        <td>2026/10/20</td>
-                        <td>قبل أسبوعين</td>
-                        <td>
+                            {% else %}
                             <span class="sa-badge bg-dark-dim text-muted"
                                 style="background-color: #333; color: #aaa;">موقوف</span>
+                            {% endif %}
                         </td>
                         <td>
-                            <button class="sa-icon-btn" title="تفعيل"><i class="ti ti-player-play"></i></button>
-                            <button class="sa-icon-btn text-danger" title="حذف"><i class="ti ti-trash"></i></button>
+                            <form method="post" action="{% url 'home:toggle_user_active' u.id %}" style="display:inline">
+                                {% csrf_token %}
+                                {% if u.is_active %}
+                                <button type="submit" class="sa-icon-btn" title="إيقاف مؤقت" {% if u.is_self %}disabled{% endif %}><i class="ti ti-player-pause"></i></button>
+                                {% else %}
+                                <button type="submit" class="sa-icon-btn" title="تفعيل"><i class="ti ti-player-play"></i></button>
+                                {% endif %}
+                            </form>
+                            <button type="button" class="sa-icon-btn text-danger" title="حذف" disabled><i class="ti ti-trash"></i></button>
                         </td>
                     </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted p-4">لا يوجد مستخدمون</td>
+                    </tr>
+                    {% endfor %}
                 </tbody>
             </table>
         </div>
@@ -159,41 +162,29 @@
     </div>
 
     <div class="custom-accordion">
+        {% for f in factories %}
         <div class="accordion-card">
             <button type="button" class="accordion-header-btn">
                 <div class="d-flex align-items-center gap-3">
                     <i class="ti ti-building" style="color: #1F7A63;"></i>
-                    <strong>مصنع الأمل</strong>
-                    <span class="text-muted fs-6 fw-normal ms-2">· جدة</span>
+                    <strong>{{ f.name }}</strong>
+                    {% if f.location %}<span class="text-muted fs-6 fw-normal ms-2">· {{ f.location }}</span>{% endif %}
                 </div>
                 <div class="d-flex align-items-center gap-3">
-                    <span class="text-muted fs-7">3 خطوط · 12 معدة</span>
+                    <span class="text-muted fs-7">{{ f.lines_count }} خطوط · {{ f.equipment_count }} معدات</span>
+                    {% if f.critical_alerts %}
                     <span
-                        class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1">2
+                        class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1">{{ f.critical_alerts }}
                         تنبيه حرج</span>
-                    <i class="ti ti-chevron-down text-muted"></i>
-                </div>
-            </button>
-            <div class="accordion-body-content">
-                <div class="p-3 text-muted">تفاصيل الخطوط والمعدات التابعة لمصنع الأمل...</div>
-            </div>
-        </div>
-
-        <div class="accordion-card">
-            <button type="button" class="accordion-header-btn">
-                <div class="d-flex align-items-center gap-3">
-                    <i class="ti ti-building" style="color: #1F7A63;"></i>
-                    <strong>مصنع النور</strong>
-                    <span class="text-muted fs-6 fw-normal ms-2">· الرياض</span>
-                </div>
-                <div class="d-flex align-items-center gap-3">
-                    <span class="text-muted fs-7">2 خطوط · 8 معدات</span>
+                    {% else %}
                     <span
                         class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1">مستقر</span>
+                    {% endif %}
                     <i class="ti ti-chevron-down text-muted"></i>
                 </div>
             </button>
             <div class="accordion-body-content">
+                {% if f.lines %}
                 <div class="table-responsive">
                     <table class="sa-table sa-table-inner">
                         <thead>
@@ -204,29 +195,45 @@
                             </tr>
                         </thead>
                         <tbody>
+                            {% for line in f.lines %}
+                            {% for eq in line.equipments %}
                             <tr>
-                                <td class="align-middle">خط التعبئة</td>
+                                <td class="align-middle">{{ line.name }}</td>
                                 <td class="align-middle">
-                                    <strong>ضاغط الهواء</strong> <br><small class="text-muted">AC-03</small>
+                                    <strong>{{ eq.name }}</strong>
+                                    {% if eq.code %}<br><small class="text-muted">{{ eq.code }}</small>{% endif %}
                                 </td>
                                 <td class="align-middle">
-                                    <span class="sa-badge bg-success-dim text-success">مستقرة </span>
+                                    {% for a in eq.active_alerts %}
+                                    {% if a.severity == 'critical' or a.severity == 'high' %}
+                                    <span class="sa-badge alert-critical mb-1">{{ a.get_alert_type_display }} ({{ a.get_severity_display }})</span>
+                                    {% else %}
+                                    <span class="sa-badge bg-dark-dim text-muted mb-1"
+                                        style="background-color: #333; color: #aaa;">{{ a.get_alert_type_display }} ({{ a.get_severity_display }})</span>
+                                    {% endif %}
+                                    {% empty %}
+                                    <span class="sa-badge bg-success-dim text-success">مستقرة</span>
+                                    {% endfor %}
                                 </td>
                             </tr>
+                            {% empty %}
                             <tr>
-                                <td class="align-middle">خط التغليف</td>
-                                <td class="align-middle">
-                                    <strong>مضخة المياه</strong> <br><small class="text-muted">WP-04</small>
-                                </td>
-                                <td class="align-middle">
-                                    <span class="sa-badge alert-critical mb-1">حرارة (عالي)</span>
-                                </td>
+                                <td class="align-middle">{{ line.name }}</td>
+                                <td class="align-middle text-muted" colspan="2">لا توجد معدات في هذا الخط</td>
                             </tr>
+                            {% endfor %}
+                            {% endfor %}
                         </tbody>
                     </table>
                 </div>
+                {% else %}
+                <div class="p-3 text-muted">لا توجد خطوط إنتاج في هذا المصنع بعد.</div>
+                {% endif %}
             </div>
         </div>
+        {% empty %}
+        <div class="p-3 text-muted">لا توجد مصانع بعد.</div>
+        {% endfor %}
     </div>
 </div>
 {% endblock %}
