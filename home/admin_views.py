@@ -1,0 +1,108 @@
+from functools import wraps
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from .models import Alert, Equipment, Factory
+
+
+def super_admin_required(view):
+    """يسمح فقط للمدير (superuser). غيره يحصل على 403."""
+    @login_required
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+    return wrapper
+
+
+@super_admin_required
+def super_admin(request):
+    # ---- المستخدمين (مع فلتر الحالة: all / active / suspended) ----
+    status = request.GET.get("status", "all")
+    users_qs = User.objects.prefetch_related("factories").order_by("-date_joined")
+    if status == "active":
+        users_qs = users_qs.filter(is_active=True)
+    elif status == "suspended":
+        users_qs = users_qs.filter(is_active=False)
+
+    users = []
+    for u in users_qs:
+        users.append({
+            "id": u.id,
+            "name": u.get_full_name() or u.username,
+            "email": u.email,
+            "factories": "، ".join(f.name for f in u.factories.all()) or "لم ينشأ بعد",
+            "date_joined": u.date_joined,
+            "last_login": u.last_login,
+            "is_active": u.is_active,
+            "is_self": u.id == request.user.id,
+        })
+
+    # ---- المصانع -> الخطوط -> المعدات -> التنبيهات النشطة ----
+    factories = []
+    factories_qs = Factory.objects.select_related("user").prefetch_related(
+        "lines__equipments__alerts"
+    )
+    for f in factories_qs:
+        lines = []
+        equipment_count = 0
+        critical = 0
+        for line in f.lines.all():
+            equipments = []
+            for eq in line.equipments.all():
+                equipment_count += 1
+                active = [a for a in eq.alerts.all() if not a.is_resolved]
+                critical += sum(1 for a in active if a.severity == "critical")
+                equipments.append({
+                    "name": eq.name,
+                    "code": eq.code,
+                    "active_alerts": active,
+                })
+            lines.append({"name": line.name, "equipments": equipments})
+        factories.append({
+            "id": f.id,
+            "name": f.name,
+            "location": f.location,
+            "owner": f.user,
+            "lines": lines,
+            "lines_count": len(lines),
+            "equipment_count": equipment_count,
+            "critical_alerts": critical,
+        })
+
+    context = {
+        "total_users": User.objects.count(),
+        "total_factories": Factory.objects.count(),
+        "total_equipment": Equipment.objects.count(),
+        "critical_alerts": Alert.objects.filter(
+            severity="critical", is_resolved=False
+        ).count(),
+        "users": users,
+        "factories": factories,
+        "status": status,
+    }
+    return render(request, "home/super_admin.html", context)
+
+
+@super_admin_required
+@require_POST
+def toggle_user_active(request, pk):
+    """إيقاف مؤقت / تفعيل مستخدم."""
+    user = get_object_or_404(User, pk=pk)
+    if user.pk == request.user.pk:
+        messages.error(request, "لا يمكنك إيقاف حسابك الخاص.")
+        return redirect("home:super_admin")
+
+    user.is_active = not user.is_active
+    user.save(update_fields=["is_active"])
+    messages.success(
+        request,
+        "تم تفعيل المستخدم." if user.is_active else "تم إيقاف المستخدم مؤقتًا.",
+    )
+    return redirect("home:super_admin")
