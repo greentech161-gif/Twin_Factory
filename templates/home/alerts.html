@@ -1,0 +1,191 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}التنبيهات{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'home/alerts.css' %}">
+{% endblock %}
+
+{% block header %}
+<header class="dash-topbar">
+  <div class="container dash-topbar-inner">
+
+    <div class="dash-start">
+
+      <a class="brand" href="{% url 'home:landing' %}">
+        <img src="{% static 'img/logo.png' %}" alt="FactoryTwin Ksa" class="brand-logo-img">
+        <span class="brand-name">FactoryTwin Ksa</span>
+      </a>
+
+      <span class="dash-sep" aria-hidden="true"></span>
+
+      <div class="dash-user">
+        <button type="button" class="dash-user-btn" id="user-menu-btn"
+          aria-haspopup="true" aria-expanded="false" aria-controls="user-menu">
+          <span class="dash-avatar">{{ user.username|first|upper }}</span>
+          <span class="dash-user-name">{{ user.get_full_name|default:user.username }}</span>
+          <i class="ti ti-chevron-down" aria-hidden="true"></i>
+        </button>
+
+        <div class="dash-menu" id="user-menu" hidden>
+          <a href="{% url 'accounts:profile' %}" class="dash-menu-item">
+            <i class="ti ti-user" aria-hidden="true"></i>
+            الملف الشخصي
+          </a>
+
+          <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="dash-menu-item dash-menu-danger">
+              <i class="ti ti-logout" aria-hidden="true"></i>
+              تسجيل الخروج
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <a href="{% url 'home:alerts' %}" class="dash-bell" aria-label="التنبيهات">
+      <i class="ti ti-bell" aria-hidden="true"></i>
+      <span class="dash-bell-text">التنبيهات</span>
+      {% if unread_count %}
+      <span class="dash-badge">
+        {% if unread_count > 99 %}99+{% else %}{{ unread_count }}{% endif %}
+      </span>
+      {% endif %}
+    </a>
+
+  </div>
+</header>
+{% endblock %}
+
+
+{% block content %}
+<div class="container alerts-main">
+
+  <div class="alerts-heading">
+    <div>
+      <h1>التنبيهات</h1>
+      <p>تابعي جميع التنبيهات والتحديثات الخاصة بمصنعك</p>
+    </div>
+
+    {% if unread_count %}
+    <button type="button" class="btn btn-primary" id="mark-all-read">
+      <i class="ti ti-checks"></i>
+      تحديد الكل كمقروء
+    </button>
+    {% endif %}
+  </div>
+
+  <section class="alerts-summary">
+    <div class="card alerts-summary-card">
+      <span>إجمالي التنبيهات</span>
+      <strong id="total-count">{{ alerts|length }}</strong>
+    </div>
+
+    <div class="card alerts-summary-card">
+      <span>غير مقروءة</span>
+      <strong id="unread-count">{{ unread_count }}</strong>
+    </div>
+
+    <div class="card alerts-summary-card">
+      <span>مقروءة</span>
+      <strong id="read-count">0</strong>
+    </div>
+  </section>
+
+  <section class="card alerts-container">
+
+    <div class="alerts-toolbar">
+      <div class="alerts-tabs">
+        <button class="alert-tab active" data-filter="all">الكل</button>
+        <button class="alert-tab" data-filter="unread">غير مقروءة</button>
+        <button class="alert-tab" data-filter="read">مقروءة</button>
+      </div>
+
+      <select id="severity-filter" class="alerts-select">
+        <option value="all">جميع المستويات</option>
+        {% for value, label in severity_choices %}
+        <option value="{{ value }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="alerts-list" id="alerts-list">
+
+      {% for alert in alerts %}
+      <article class="alert-item {% if not alert.is_read %}unread{% endif %}"
+        data-id="{{ alert.id }}"
+        data-read="{{ alert.is_read|yesno:'true,false' }}"
+        data-severity="{{ alert.severity }}">
+
+        <div class="alert-icon">
+          {% if alert.alert_type == 'critical' %}
+            <i class="ti ti-alert-triangle"></i>
+          {% elif alert.alert_type == 'warning' %}
+            <i class="ti ti-alert-circle"></i>
+          {% else %}
+            <i class="ti ti-bell"></i>
+          {% endif %}
+        </div>
+
+        <div class="alert-content">
+          <div class="alert-top">
+            <span class="alert-severity severity-{{ alert.severity }}">
+              {{ alert.get_severity_display }}
+            </span>
+
+            {% if not alert.is_read %}
+            <span class="alert-unread-dot"></span>
+            {% endif %}
+          </div>
+
+          <p class="alert-message">{{ alert.message }}</p>
+
+          <div class="alert-meta">
+            <span>{{ alert.source }}</span>
+            <span>{{ alert.created_at|date:"Y/m/d - h:i A" }}</span>
+          </div>
+        </div>
+
+        <div class="alert-actions">
+          {% if not alert.is_read %}
+          <button type="button" class="alert-action mark-read" title="تحديد كمقروء">
+            <i class="ti ti-check"></i>
+          </button>
+          {% endif %}
+
+          <button type="button" class="alert-action delete-alert" title="حذف التنبيه">
+            <i class="ti ti-trash"></i>
+          </button>
+        </div>
+
+      </article>
+
+      {% empty %}
+      <div class="alerts-empty" id="alerts-empty">
+        <i class="ti ti-bell-off"></i>
+        <h3>لا توجد تنبيهات</h3>
+        <p>ستظهر التنبيهات هنا عند توفرها</p>
+      </div>
+      {% endfor %}
+
+    </div>
+
+    <div class="alerts-empty" id="filtered-empty" hidden>
+      <i class="ti ti-filter-off"></i>
+      <h3>لا توجد نتائج</h3>
+      <p>لا توجد تنبيهات تطابق خيارات التصفية</p>
+    </div>
+
+  </section>
+</div>
+{% endblock %}
+
+
+{% block extra_js %}
+<script src="{% static 'home/dashboard.js' %}"></script>
+<script src="{% static 'home/alerts.js' %}"></script>
+{% endblock %}
