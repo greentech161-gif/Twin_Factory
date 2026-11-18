@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'accounts',
     'home',
     'audit',
+    'complaints',
 
 ]
 
@@ -123,6 +124,10 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static'] 
+
+# Uploaded files (complaint images)
+MEDIA_URL = 'media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 
 # Email

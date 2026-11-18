@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load static tz %}
+
+{% block title %}{{ complaint.title }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'complaints/complaints.css' %}">
+{% endblock %}
+
+{% block header %}
+{% include "complaints/_header.html" with active="list" %}
+{% endblock %}
+
+{% block content %}
+<div class="cp-wrap" dir="rtl">
+    <div class="cp-page">
+
+        <div class="cp-head">
+            <div>
+                <h1>تفاصيل الشكوى #{{ complaint.pk }}</h1>
+                <p>تابع حالة طلبك ومعلوماته.</p>
+            </div>
+            <a href="{% url 'complaints:my_complaints' %}" class="cp-btn cp-btn--ghost">
+                <i class="ti ti-arrow-right"></i> رجوع للشكاوي
+            </a>
+        </div>
+
+        {% timezone "Asia/Riyadh" %}
+        <div class="cp-detail">
+
+            <div class="cp-card cp-detail-main">
+                <div>
+                    <span class="cp-badge cp-badge--{{ complaint.status }}">{{ complaint.get_status_display }}</span>
+                </div>
+                <h2>{{ complaint.title }}</h2>
+                <div class="cp-detail-text">{{ complaint.description }}</div>
+
+                {% if complaint.image %}
+                <a href="{{ complaint.image.url }}" target="_blank">
+                    <img src="{{ complaint.image.url }}" alt="{{ complaint.title }}" class="cp-detail-img">
+                </a>
+                {% endif %}
+            </div>
+
+            <div class="cp-card cp-side">
+                <div class="cp-meta">
+                    <small>المعدة</small>
+                    <strong>{{ complaint.equipment|default:"بدون معدة" }}</strong>
+                </div>
+                <div class="cp-meta">
+                    <small>الأولوية</small>
+                    <span class="cp-prio cp-prio--{{ complaint.priority }}">{{ complaint.get_priority_display }}</span>
+                </div>
+                <div class="cp-meta">
+                    <small>تاريخ الرفع</small>
+                    <strong>{{ complaint.created_at|date:"Y/m/d - H:i" }}</strong>
+                </div>
+                <div class="cp-meta">
+                    <small>آخر تحديث</small>
+                    <strong>{{ complaint.updated_at|date:"Y/m/d - H:i" }}</strong>
+                </div>
+
+                <div>
+                    <small style="color: var(--cp-muted);">مراحل الطلب</small>
+                    <ul class="cp-steps">
+                        <li class="{% if complaint.status == 'new' %}is-current{% else %}is-done{% endif %}">جديدة</li>
+                        <li class="{% if complaint.status == 'in_progress' %}is-current{% elif complaint.status == 'done' %}is-done{% endif %}">قيد المعالجة</li>
+                        <li class="{% if complaint.status == 'done' %}is-done is-current{% endif %}">تمت</li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+        {% endtimezone %}
+
+    </div>
+</div>
+{% endblock %}
