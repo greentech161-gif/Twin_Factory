@@ -17,11 +17,11 @@
 
         <div class="cp-head">
             <div>
-                <h1>رفع شكوى جديدة</h1>
+                <h1>رفع طلب صيانة جديد</h1>
                 <p>اكتب المشكلة بوضوح وسيصل طلبك لفريق الصيانة.</p>
             </div>
             <a href="{% url 'complaints:my_complaints' %}" class="cp-btn cp-btn--ghost">
-                <i class="ti ti-arrow-right"></i> رجوع للشكاوي
+                <i class="ti ti-arrow-right"></i> الرجوع إلى قائمة الطلبات
             </a>
         </div>
 
@@ -45,7 +45,7 @@
             </div>
 
             <div class="cp-field">
-                <label for="{{ form.title.id_for_label }}">عنوان الشكوى</label>
+                <label for="{{ form.title.id_for_label }}">عنوان طلب الصيانة</label>
                 {{ form.title }}
                 {% if form.title.errors %}<div class="cp-error">{{ form.title.errors.0 }}</div>{% endif %}
             </div>
@@ -81,7 +81,7 @@
             <div class="cp-form-actions">
                 <a href="{% url 'complaints:my_complaints' %}" class="cp-btn cp-btn--ghost">إلغاء</a>
                 <button type="submit" class="cp-btn cp-btn--primary">
-                    <i class="ti ti-send"></i> إرسال الشكوى
+                    <i class="ti ti-send"></i>إرسال طلب الصيانة
                 </button>
             </div>
         </form>

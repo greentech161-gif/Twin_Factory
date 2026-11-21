@@ -1,4 +1,5 @@
 from django import forms
+from django.db.models import Q
 
 from home.models import Equipment
 
@@ -26,11 +27,11 @@ class ComplaintForm(forms.ModelForm):
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        # العامل يشوف فقط معدات مصنعه: المعدة -> خط الإنتاج -> المصنع -> المستخدم
+        # عرض معدات مصنع المستخدم أو المعدات غير المرتبطة بخط إنتاج
         equipment_qs = Equipment.objects.none()
         if user is not None:
             equipment_qs = Equipment.objects.filter(
-                production_line__factory__user=user
+                Q(production_line__factory__user=user) | Q(production_line__isnull=True)
             ).order_by("name")
         self.fields["equipment"].queryset = equipment_qs
         self.fields["equipment"].required = True

@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% load static tz %}
+
+{% block title %}معالجة الطلب #{{ complaint.pk }} | {{ complaint.title }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'complaints/complaints.css' %}">
+<style>
+    .mgr-status-box {
+        background: var(--color-bg);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-sm);
+        padding: 14px;
+        margin-top: 8px;
+    }
+    .mgr-status-btns {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 10px;
+    }
+    .mgr-status-btn {
+        width: 100%;
+        justify-content: space-between;
+        padding: 10px 14px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--color-border);
+        background: var(--color-surface);
+        font-family: inherit;
+        font-size: 14.5px;
+        font-weight: 500;
+        color: var(--color-dark);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        transition: all .15s;
+    }
+    .mgr-status-btn:hover {
+        border-color: var(--color-primary);
+        color: var(--color-primary);
+    }
+    .mgr-status-btn.is-current {
+        background: var(--color-primary);
+        border-color: var(--color-primary);
+        color: #ffffff;
+        font-weight: 700;
+        cursor: default;
+    }
+</style>
+{% endblock %}
+
+{% block header %}
+{% include "complaints/_header.html" with active="manage" %}
+{% endblock %}
+
+{% block content %}
+<div class="cp-wrap" dir="rtl">
+    <div class="cp-page">
+
+        <div class="cp-head">
+            <div>
+                <h1>مراجعة طلب الصيانة #{{ complaint.pk }}</h1>
+                <p>تفاصيل البلاغ المرفوع من فريق التشغيل وإجراءات المتابعة.</p>
+            </div>
+            <a href="{% url 'complaints:manager_list' %}" class="cp-btn cp-btn--ghost">
+                <i class="ti ti-arrow-right"></i> الرجوع إلى لوحة المتابعة
+            </a>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+            <div class="cp-alert {% if message.tags == 'error' %}cp-alert--error{% endif %}">
+                <i class="ti ti-circle-check"></i> {{ message }}
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        {% timezone "Asia/Riyadh" %}
+        <div class="cp-detail">
+
+            <div class="cp-card cp-detail-main">
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
+                    <span class="cp-badge cp-badge--{{ complaint.status }}">{{ complaint.get_status_display }}</span>
+                    <span class="cp-prio cp-prio--{{ complaint.priority }}">{{ complaint.get_priority_display }}</span>
+                </div>
+                <h2>{{ complaint.title }}</h2>
+                <div class="cp-detail-text">{{ complaint.description }}</div>
+
+                {% if complaint.image %}
+                <a href="{{ complaint.image.url }}" target="_blank" title="عرض الصورة بالحجم الكامل">
+                    <img src="{{ complaint.image.url }}" alt="{{ complaint.title }}" class="cp-detail-img">
+                </a>
+                {% endif %}
+            </div>
+
+            <div class="cp-card cp-side">
+                <div class="cp-meta">
+                    <small>مقدّم البلاغ (العامل)</small>
+                    <strong><i class="ti ti-user" style="color:var(--color-primary);"></i> {{ complaint.user.get_full_name|default:complaint.user.username }}</strong>
+                </div>
+                <div class="cp-meta">
+                    <small>المعدة المتأثرة</small>
+                    <strong>{{ complaint.equipment|default:"بدون معدة" }}</strong>
+                </div>
+                {% if complaint.equipment and complaint.equipment.production_line %}
+                <div class="cp-meta">
+                    <small>خط الإنتاج / المصنع</small>
+                    <strong>{{ complaint.equipment.production_line.name }} — {{ complaint.equipment.production_line.factory.name }}</strong>
+                </div>
+                {% endif %}
+                <div class="cp-meta">
+                    <small>تاريخ الرفع</small>
+                    <strong>{{ complaint.created_at|date:"Y/m/d - H:i" }}</strong>
+                </div>
+                <div class="cp-meta">
+                    <small>آخر تحديث</small>
+                    <strong>{{ complaint.updated_at|date:"Y/m/d - H:i" }}</strong>
+                </div>
+
+                <!-- تحديث حالة الطلب -->
+                <div class="mgr-status-box">
+                    <small style="color: var(--color-dark); font-weight:700;">تحديث حالة الطلب</small>
+                    <form method="post" action="{% url 'complaints:update_status' complaint.pk %}" class="mgr-status-btns">
+                        {% csrf_token %}
+                        {% for val, label in status_choices %}
+                        <button type="submit" name="status" value="{{ val }}"
+                                class="mgr-status-btn {% if complaint.status == val %}is-current{% endif %}"
+                                {% if complaint.status == val %}disabled{% endif %}>
+                            <span>{{ label }}</span>
+                            {% if complaint.status == val %}
+                            <i class="ti ti-check"></i>
+                            {% else %}
+                            <i class="ti ti-arrow-left"></i>
+                            {% endif %}
+                        </button>
+                        {% endfor %}
+                    </form>
+                </div>
+
+                <div style="margin-top: 8px;">
+                    <small style="color: var(--cp-muted);">مراحل التنفيذ</small>
+                    <ul class="cp-steps">
+                        <li class="{% if complaint.status == 'new' %}is-current{% else %}is-done{% endif %}">جديدة</li>
+                        <li class="{% if complaint.status == 'in_progress' %}is-current{% elif complaint.status == 'done' %}is-done{% endif %}">قيد المعالجة</li>
+                        <li class="{% if complaint.status == 'done' %}is-done is-current{% endif %}">تمت</li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+        {% endtimezone %}
+
+    </div>
+</div>
+{% endblock %}

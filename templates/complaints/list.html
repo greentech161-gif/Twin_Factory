@@ -17,11 +17,11 @@
 
         <div class="cp-head">
             <div>
-                <h1>الشكاوي وطلبات الصيانة</h1>
+                <h1>طلبات الصيانة</h1>
                 <p>تابع حالة كل طلب رفعته لفريق الصيانة.</p>
             </div>
             <a href="{% url 'complaints:submit' %}" class="cp-btn cp-btn--primary">
-                <i class="ti ti-plus"></i> شكوى جديدة
+                <i class="ti ti-plus"></i> طلب صيانة جديد
             </a>
         </div>
 
@@ -78,10 +78,10 @@
         {% else %}
         <div class="cp-card cp-empty">
             <i class="ti ti-clipboard-check"></i>
-            <h3>لا توجد شكاوي هنا</h3>
-            <p>ما رفعت أي شكوى في هذا القسم حتى الآن.</p>
+            <h3>لا توجد طلبات صيانة هنا</h3>
+            <p>لم يتم رفع أي طلب صيانة في هذا القسم حتى الآن.</p>
             <a href="{% url 'complaints:submit' %}" class="cp-btn cp-btn--primary" style="margin-top: 14px;">
-                <i class="ti ti-plus"></i> ارفع أول شكوى
+                <i class="ti ti-plus"></i> ارفع أول طلب صيانة
             </a>
         </div>
         {% endif %}

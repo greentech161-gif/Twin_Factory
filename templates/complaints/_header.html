@@ -1,104 +1,54 @@
 {% load static %}
-<style>
-    .cp-topbar {
-        position: sticky;
-        top: 0;
-        z-index: 50;
-        background: #fff;
-        border-bottom: 1px solid #e4eaee;
-        box-shadow: 0 4px 18px rgba(18, 35, 46, .05);
-    }
-    .cp-topbar-in {
-        max-width: 1080px;
-        margin: 0 auto;
-        padding: 14px 16px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        flex-wrap: wrap;
-    }
-    .cp-brand {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        font-weight: 800;
-        font-size: 1.1rem;
-        color: #12232e;
-        text-decoration: none;
-    }
-    .cp-brand i {
-        width: 38px;
-        height: 38px;
-        display: grid;
-        place-items: center;
-        border-radius: 12px;
-        background: #1F7A63;
-        color: #fff;
-        font-size: 1.25rem;
-    }
-    .cp-nav {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        flex-wrap: wrap;
-    }
-    .cp-nav a {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 8px 16px;
-        border-radius: 999px;
-        color: #667784;
-        font-weight: 700;
-        text-decoration: none;
-        transition: all .15s ease;
-    }
-    .cp-nav a:hover {
-        background: #e8f4f0;
-        color: #17614f;
-    }
-    .cp-nav a.is-active {
-        background: #1F7A63;
-        color: #fff;
-    }
-    .cp-user {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        color: #12232e;
-        font-weight: 700;
-    }
-    .cp-user i {
-        width: 34px;
-        height: 34px;
-        display: grid;
-        place-items: center;
-        border-radius: 50%;
-        background: #e8f4f0;
-        color: #1F7A63;
-    }
-</style>
+<header class="site-header">
+    <div class="container header-inner">
 
-<header class="cp-topbar">
-    <div class="cp-topbar-in">
-        <a href="/" class="cp-brand">
-            <i class="ti ti-bolt"></i>
-            G-Tech Nexus
+        <a class="brand" href="{% url 'home:dashboard' %}">
+            <img src="{% static 'img/logo.png' %}" alt="FactoryTwin Ksa" class="brand-logo-img">
+            <span>FactoryTwin Ksa</span>
         </a>
 
-        <nav class="cp-nav">
-            <a href="{% url 'complaints:my_complaints' %}" class="{% if active == 'list' %}is-active{% endif %}">
-                <i class="ti ti-list-details"></i> الشكاوي
-            </a>
-            <a href="{% url 'complaints:submit' %}" class="{% if active == 'new' %}is-active{% endif %}">
-                <i class="ti ti-tool"></i> شكوى جديدة
-            </a>
+        <button class="nav-toggle" type="button" aria-label="القائمة" aria-expanded="false"
+            aria-controls="main-nav">
+            <i class="ti ti-menu-2" aria-hidden="true"></i>
+        </button>
+
+        <nav id="main-nav" class="nav">
+            <ul class="nav-links">
+                <li><a href="{% url 'home:dashboard' %}">الرئيسية</a></li>
+                <li>
+                    <a href="{% url 'complaints:my_complaints' %}"
+                       {% if active == 'list' %}style="color: var(--color-primary); font-weight: 700;"{% endif %}>
+                        طلبات الصيانة
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'complaints:submit' %}"
+                       {% if active == 'new' %}style="color: var(--color-primary); font-weight: 700;"{% endif %}>
+                        طلب صيانة جديد
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'complaints:manager_list' %}"
+                       {% if active == 'manage' %}style="color: var(--color-primary); font-weight: 700;"{% endif %}>
+                        إدارة طلبات الصيانة
+                    </a>
+                </li>
+            </ul>
+
+            <div class="nav-actions">
+                {% if user.is_authenticated %}
+                <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--color-dark); padding-inline: 8px;">
+                    <span style="width: 30px; height: 30px; border-radius: 50%; background: var(--color-primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px;">
+                        {{ user.first_name|default:user.username|slice:":1"|upper }}
+                    </span>
+                    {{ user.get_full_name|default:user.username }}
+                </span>
+                {% else %}
+                <a href="{% url 'accounts:login' %}" class="btn btn-outline btn-sm">تسجيل الدخول</a>
+                <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-sm">ابدأ الآن</a>
+                {% endif %}
+            </div>
         </nav>
 
-        <span class="cp-user">
-            <i class="ti ti-user"></i>
-            {{ request.user.get_username }}
-        </span>
     </div>
 </header>
