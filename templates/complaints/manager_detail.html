@@ -6,12 +6,52 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'complaints/complaints.css' %}">
 <style>
+    .mgr-head-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .cp-btn--gtech {
+        background: #081C2D;
+        color: #ffffff;
+        box-shadow: 0 6px 16px rgba(8, 28, 45, 0.22);
+    }
+    .cp-btn--gtech:hover {
+        background: #1F7A63;
+        color: #ffffff;
+    }
+    .mgr-gtech-card {
+        background: linear-gradient(135deg, #081C2D 0%, #12344d 100%);
+        color: #ffffff;
+        border-radius: 14px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .mgr-gtech-card small {
+        color: rgba(255, 255, 255, 0.82);
+        font-size: 13px;
+        line-height: 1.6;
+    }
+    .mgr-gtech-card .cp-btn--gtech-light {
+        background: #1F7A63;
+        color: #ffffff;
+        justify-content: center;
+        width: 100%;
+        border: 0;
+    }
+    .mgr-gtech-card .cp-btn--gtech-light:hover {
+        background: #17614f;
+        color: #ffffff;
+    }
     .mgr-status-box {
         background: var(--color-bg);
         border: 1px solid var(--color-border);
         border-radius: var(--radius-sm);
         padding: 14px;
-        margin-top: 8px;
+        margin-top: 4px;
     }
     .mgr-status-btns {
         display: flex;
@@ -62,9 +102,14 @@
                 <h1>مراجعة طلب الصيانة #{{ complaint.pk }}</h1>
                 <p>تفاصيل البلاغ المرفوع من فريق التشغيل وإجراءات المتابعة.</p>
             </div>
-            <a href="{% url 'complaints:manager_list' %}" class="cp-btn cp-btn--ghost">
-                <i class="ti ti-arrow-right"></i> الرجوع إلى لوحة المتابعة
-            </a>
+            <div class="mgr-head-actions">
+                <a href="{{ gtech_mailto }}" class="cp-btn cp-btn--gtech">
+                    <i class="ti ti-mail-forward"></i> إرسال إلى G-Tech
+                </a>
+                <a href="{% url 'complaints:manager_list' %}" class="cp-btn cp-btn--ghost">
+                    <i class="ti ti-arrow-right"></i> الرجوع إلى لوحة المتابعة
+                </a>
+            </div>
         </div>
 
         {% if messages %}
@@ -94,6 +139,17 @@
             </div>
 
             <div class="cp-card cp-side">
+                <!-- تصعيد الطلب إلى فريق G-Tech -->
+                <div class="mgr-gtech-card">
+                    <strong style="font-size: 15px; display: flex; align-items: center; gap: 6px;">
+                        <i class="ti ti-headset"></i> الدعم الفني الخارجي (G-Tech)
+                    </strong>
+                    <small>ارفع تفاصيل هذا البلاغ مباشرة إلى البريد الرسمي لفريق الصيانة في G-Tech.</small>
+                    <a href="{{ gtech_mailto }}" class="cp-btn cp-btn--gtech-light">
+                        <i class="ti ti-send"></i> رفع الطلب إلى info@gtech-a.com
+                    </a>
+                </div>
+
                 <div class="cp-meta">
                     <small>مقدّم البلاغ (العامل)</small>
                     <strong><i class="ti ti-user" style="color:var(--color-primary);"></i> {{ complaint.user.get_full_name|default:complaint.user.username }}</strong>
