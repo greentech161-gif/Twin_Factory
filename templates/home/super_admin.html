@@ -46,7 +46,7 @@
             </div>
         </div>
 
-        <a href="#" class="dash-bell" aria-label="التنبيهات">
+        <a href="{% url 'home:alerts' %}" class="dash-bell" aria-label="التنبيهات">
             <i class="ti ti-bell" aria-hidden="true"></i>
             <span class="dash-bell-text">التنبيهات</span>
             {% if alerts_count %}
@@ -270,7 +270,6 @@
             });
         });
 
-        // Search logic 
         const searchInput = document.getElementById('userSearchInput');
         const tableRows = document.querySelectorAll('#usersTable tbody tr');
 
@@ -293,14 +292,13 @@ function deleteRow(button) {
         text: "سيتم إزالة هذا المصنع من الواجهة مؤقتاً!",
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonColor: '#d33', 
-        cancelButtonColor: '#6c757d', 
+        confirmButtonColor: '#d33',
+        cancelButtonColor: '#6c757d',
         confirmButtonText: 'نعم، إزالة',
         cancelButtonText: 'إلغاء',
-        reverseButtons: true 
+        reverseButtons: true
     }).then((result) => {
         if (result.isConfirmed) {
-           
             let row = button.closest('tr');
             if (row) {
                 row.remove();

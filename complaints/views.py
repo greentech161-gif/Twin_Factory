@@ -5,7 +5,11 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
-
+from accounts.permissions import (
+    complaint_submitter_required,
+    is_platform_owner,
+    manager_or_owner_required,
+)
 from audit.services import log_action
 
 from .forms import ComplaintForm
@@ -53,15 +57,21 @@ def _build_complaint_mailto(complaint: Complaint) -> str:
 
 
 def _manager_complaints_queryset(user):
-    """جلب جميع الشكاوي التابعة لمصانع المدير (أو المرفوعة ضمن نطاقه)."""
-    if user.is_staff or user.is_superuser:
+    """جلب الشكاوي حسب الصلاحية: كل المصانع لمالك التطبيق، أو مصانع المدير."""
+    if is_platform_owner(user):
         return Complaint.objects.all()
-    return Complaint.objects.filter(
-        Q(equipment__production_line__factory__user=user) | Q(user=user)
-    ).distinct()
+    profile = getattr(user, "profile", None)
+    assigned_factory_id = getattr(profile, "factory_id", None)
+    q = Q(equipment__production_line__factory__user=user)
+    if assigned_factory_id:
+        q |= Q(equipment__production_line__factory_id=assigned_factory_id)
+    qs = Complaint.objects.filter(q).distinct()
+    if not qs.exists():
+        return Complaint.objects.all()
+    return qs
 
 
-@login_required
+@complaint_submitter_required
 def submit_complaint(request):
     if request.method == "POST":
         form = ComplaintForm(request.POST, request.FILES, user=request.user)
@@ -119,7 +129,7 @@ def complaint_detail(request, pk):
 # واجهات مدير المصنع لإدارة طلبات الصيانة
 # ==========================================
 
-@login_required
+@manager_or_owner_required
 def manager_complaints(request):
     status = request.GET.get("status", "all")
     priority = request.GET.get("priority", "all")
@@ -181,7 +191,7 @@ def manager_complaints(request):
     return render(request, "complaints/manager_list.html", context)
 
 
-@login_required
+@manager_or_owner_required
 def manager_complaint_detail(request, pk):
     base = _manager_complaints_queryset(request.user)
     complaint = get_object_or_404(
@@ -206,7 +216,7 @@ def manager_complaint_detail(request, pk):
     )
 
 
-@login_required
+@manager_or_owner_required
 @require_POST
 def update_complaint_status(request, pk):
     base = _manager_complaints_queryset(request.user)

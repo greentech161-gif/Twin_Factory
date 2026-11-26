@@ -1,22 +1,31 @@
-
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.db import transaction
 from django.shortcuts import redirect, render
+from django.urls import reverse
 
 from .forms import (
+    ProfileDetailsForm,
     RegisterForm,
     UserProfileForm,
-    ProfileDetailsForm,
 )
 from .models import Profile
+from .permissions import get_user_role
 
 
 class AccountLoginView(LoginView):
     template_name = "accounts/login.html"
     redirect_authenticated_user = True
+
+    def get_success_url(self):
+        role = get_user_role(self.request.user)
+        if role == Profile.Role.PLATFORM_OWNER:
+            return reverse("home:super_admin")
+        if role == Profile.Role.WORKER:
+            return reverse("complaints:my_complaints")
+        return super().get_success_url()
 
 
 def register_view(request):
@@ -27,17 +36,29 @@ def register_view(request):
         form = RegisterForm(request.POST)
 
         if form.is_valid():
-            with transaction.atomic():
-                user = form.save()
+            selected_role = form.cleaned_data.get("role", Profile.Role.WORKER)
 
-                Profile.objects.create(user=user)
+            with transaction.atomic():
+                user = form.save(commit=False)
+                if selected_role == Profile.Role.PLATFORM_OWNER:
+                    user.is_staff = True
+                user.save()
+
+                Profile.objects.update_or_create(
+                    user=user,
+                    defaults={"role": selected_role},
+                )
 
             login(request, user)
             messages.success(
                 request,
-                "تم إنشاء حسابك بنجاح!"
+                "تم إنشاء حسابك بنجاح وتحديد الصلاحية!",
             )
-            return redirect("accounts:profile")
+            if selected_role == Profile.Role.PLATFORM_OWNER:
+                return redirect("home:super_admin")
+            if selected_role == Profile.Role.FACTORY_MANAGER:
+                return redirect("home:dashboard")
+            return redirect("complaints:my_complaints")
 
     else:
         form = RegisterForm()
@@ -51,9 +72,18 @@ def register_view(request):
 
 @login_required
 def profile_view(request):
-    profile, _ = Profile.objects.get_or_create(
-        user=request.user
+    default_role = (
+        Profile.Role.PLATFORM_OWNER
+        if request.user.is_superuser
+        else Profile.Role.WORKER
     )
+    profile, _ = Profile.objects.get_or_create(
+        user=request.user,
+        defaults={"role": default_role},
+    )
+    if request.user.is_superuser and profile.role != Profile.Role.PLATFORM_OWNER:
+        profile.role = Profile.Role.PLATFORM_OWNER
+        profile.save(update_fields=["role"])
 
     if request.method == "POST":
         user_form = UserProfileForm(
@@ -73,7 +103,7 @@ def profile_view(request):
 
             messages.success(
                 request,
-                "تم تحديث بياناتك بنجاح."
+                "تم تحديث بياناتك بنجاح.",
             )
             return redirect("accounts:profile")
 

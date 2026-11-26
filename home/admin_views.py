@@ -7,17 +7,18 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from accounts.permissions import is_platform_owner
 from audit.services import log_action
 
 from .models import Alert, Equipment, Factory
 
 
 def super_admin_required(view):
-    """يسمح فقط للمدير (superuser). غيره يحصل على 403."""
+    """يسمح فقط للمسؤول عن كل المصانع / مالك التطبيق. غيره يحصل على 403."""
     @login_required
     @wraps(view)
     def wrapper(request, *args, **kwargs):
-        if not request.user.is_superuser:
+        if not is_platform_owner(request.user):
             raise PermissionDenied
         return view(request, *args, **kwargs)
     return wrapper
@@ -27,7 +28,7 @@ def super_admin_required(view):
 def super_admin(request):
     # ---- المستخدمين (مع فلتر الحالة: all / active / suspended) ----
     status = request.GET.get("status", "all")
-    users_qs = User.objects.prefetch_related("factories").order_by("-date_joined")
+    users_qs = User.objects.prefetch_related("factories", "profile").order_by("-date_joined")
     if status == "active":
         users_qs = users_qs.filter(is_active=True)
     elif status == "suspended":
@@ -35,10 +36,12 @@ def super_admin(request):
 
     users = []
     for u in users_qs:
+        profile = getattr(u, "profile", None)
         users.append({
             "id": u.id,
             "name": u.get_full_name() or u.username,
             "email": u.email,
+            "role": profile.get_role_display() if profile else ("مالك التطبيق" if u.is_superuser else "عامل المصنع"),
             "factories": "، ".join(f.name for f in u.factories.all()) or "لم ينشأ بعد",
             "date_joined": u.date_joined,
             "last_login": u.last_login,

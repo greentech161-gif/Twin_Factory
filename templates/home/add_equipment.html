@@ -49,9 +49,9 @@
         </div>
       </div>
 
-    </div> 
+    </div>
 
-    <a href="#" class="dash-bell" aria-label="التنبيهات">
+    <a href="{% url 'home:alerts' %}" class="dash-bell" aria-label="التنبيهات">
       <i class="ti ti-bell" aria-hidden="true"></i>
       <span class="dash-bell-text">التنبيهات</span>
       {% if alerts_count %}
@@ -59,7 +59,7 @@
       {% endif %}
     </a>
 
-  </div> 
+  </div>
 </header>
 {% endblock %}
 
@@ -128,13 +128,13 @@
       <p class="frm-hint">أضف الحساسات المركّبة على المعدة (يجب إضافة حساس واحد على الأقل).</p>
 
       <div id="sensor-list"></div>
-      
+
       <div class="frm-empty" id="sensor-empty">
         <p style="margin-bottom: 0;">لم تُضف أي حساس بعد.</p>
       </div>
 
       <div style="margin-top: 15px;">
-        <button type="button" class="btn btn-primary" id="add-sensor" >
+        <button type="button" class="btn btn-primary" id="add-sensor">
             <i class="ti ti-plus" aria-hidden="true"></i> إضافة حساس
         </button>
       </div>

@@ -55,7 +55,6 @@
         color: #B47B0E;
     }
 
-    /* شريط البحث والأولويات */
     .mgr-toolbar {
         background: var(--color-surface);
         border: 1px solid var(--color-border);
@@ -125,7 +124,6 @@
         box-shadow: 0 0 0 3px rgba(31, 122, 99, 0.12);
     }
 
-    /* شبكة الكروت وتنسيق الكرت */
     .cp-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(300px, 350px));
@@ -168,7 +166,6 @@
         flex: 1;
         background: var(--color-surface);
     }
-    /* حالة وأولوية متناسقين جنب بعض */
     .cp-item-top {
         display: flex;
         align-items: center;
@@ -177,7 +174,6 @@
         flex-wrap: wrap;
     }
 
-    /* الجزء السفلي: اسم العامل واختيار الحالة بشكل مريح ومتناسق */
     .mgr-card-actions {
         padding: 12px 18px 16px;
         margin-top: 0;
@@ -247,9 +243,15 @@
                 <h1>لوحة متابعة طلبات الصيانة</h1>
                 <p>مراجعة البلاغات الواردة من مشغلي خطوط الإنتاج وتحديد مسار المعالجة.</p>
             </div>
+            {% if can_submit_complaint %}
             <a href="{% url 'complaints:my_complaints' %}" class="cp-btn cp-btn--ghost">
                 <i class="ti ti-user-check"></i> طلباتي الشخصية
             </a>
+            {% else %}
+            <a href="{% url 'home:dashboard' %}" class="cp-btn cp-btn--ghost">
+                <i class="ti ti-arrow-right"></i> العودة للرئيسية
+            </a>
+            {% endif %}
         </div>
 
         {% if messages %}

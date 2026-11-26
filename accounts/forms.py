@@ -1,12 +1,16 @@
-
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
-from django.core.validators import RegexValidator
 
 from .models import Profile
 
 User = get_user_model()
+
+REGISTRATION_ROLE_CHOICES = (
+    (Profile.Role.WORKER, "عامل المصنع"),
+    (Profile.Role.FACTORY_MANAGER, "مدير المصنع"),
+    (Profile.Role.PLATFORM_OWNER, "مسؤول المصانع / مالك التطبيق"),
+)
 
 
 class RegisterForm(UserCreationForm):
@@ -27,6 +31,13 @@ class RegisterForm(UserCreationForm):
         required=True,
     )
 
+    role = forms.ChoiceField(
+        label="الصلاحية / الدور",
+        choices=REGISTRATION_ROLE_CHOICES,
+        initial=Profile.Role.WORKER,
+        required=True,
+    )
+
     class Meta:
         model = User
         fields = (
@@ -34,6 +45,7 @@ class RegisterForm(UserCreationForm):
             "first_name",
             "last_name",
             "email",
+            "role",
             "password1",
             "password2",
         )
@@ -53,6 +65,13 @@ class RegisterForm(UserCreationForm):
             )
 
         return email
+
+    def clean_role(self):
+        role = self.cleaned_data.get("role")
+        valid_roles = {choice[0] for choice in REGISTRATION_ROLE_CHOICES}
+        if role not in valid_roles:
+            return Profile.Role.WORKER
+        return role
 
 
 class UserProfileForm(forms.ModelForm):

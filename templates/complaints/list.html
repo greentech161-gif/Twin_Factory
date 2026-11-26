@@ -20,9 +20,11 @@
                 <h1>طلبات الصيانة</h1>
                 <p>تابع حالة كل طلب رفعته لفريق الصيانة.</p>
             </div>
+            {% if can_submit_complaint %}
             <a href="{% url 'complaints:submit' %}" class="cp-btn cp-btn--primary">
                 <i class="ti ti-plus"></i> طلب صيانة جديد
             </a>
+            {% endif %}
         </div>
 
         {% if messages %}
@@ -80,9 +82,11 @@
             <i class="ti ti-clipboard-check"></i>
             <h3>لا توجد طلبات صيانة هنا</h3>
             <p>لم يتم رفع أي طلب صيانة في هذا القسم حتى الآن.</p>
+            {% if can_submit_complaint %}
             <a href="{% url 'complaints:submit' %}" class="cp-btn cp-btn--primary" style="margin-top: 14px;">
                 <i class="ti ti-plus"></i> ارفع أول طلب صيانة
             </a>
+            {% endif %}
         </div>
         {% endif %}
         {% endtimezone %}

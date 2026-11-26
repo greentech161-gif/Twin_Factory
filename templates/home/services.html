@@ -46,9 +46,9 @@
         </div>
       </div>
 
-    </div> 
+    </div>
 
-    <a href="#" class="dash-bell" aria-label="التنبيهات">
+    <a href="{% url 'home:alerts' %}" class="dash-bell" aria-label="التنبيهات">
       <i class="ti ti-bell" aria-hidden="true"></i>
       <span class="dash-bell-text">التنبيهات</span>
       {% if alerts_count %}
@@ -56,7 +56,7 @@
       {% endif %}
     </a>
 
-  </div> 
+  </div>
 </header>
 {% else %}
 {{ block.super }}
@@ -92,7 +92,6 @@
             <div class="svc-item reveal" style="--i: {{ forloop.counter0 }}">
                 <article class="svc-card">
 
-                    {# مكان الصورة: static/img/services/{{ svc.slug }}.jpg #}
                     <div class="svc-media">
                         <span class="svc-media-ph" aria-hidden="true">
                             <i class="ti ti-photo"></i>

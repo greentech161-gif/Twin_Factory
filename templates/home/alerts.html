@@ -1,4 +1,3 @@
-
 {% extends 'base.html' %}
 {% load static %}
 
@@ -35,6 +34,34 @@
             <i class="ti ti-user" aria-hidden="true"></i>
             الملف الشخصي
           </a>
+
+          {% if not is_platform_owner %}
+          <a href="{% url 'home:dashboard' %}" class="dash-menu-item">
+            <i class="ti ti-layout-dashboard" aria-hidden="true"></i>
+            الداشبورد
+          </a>
+          {% endif %}
+
+          {% if can_submit_complaint %}
+          <a href="{% url 'complaints:submit' %}" class="dash-menu-item">
+            <i class="ti ti-alert-circle" aria-hidden="true"></i>
+            رفع بلاغ صيانة
+          </a>
+          {% endif %}
+
+          {% if can_manage_complaints %}
+          <a href="{% url 'complaints:manager_list' %}" class="dash-menu-item">
+            <i class="ti ti-settings-automation" aria-hidden="true"></i>
+            إدارة طلبات الصيانة
+          </a>
+          {% endif %}
+
+          {% if is_platform_owner %}
+          <a href="{% url 'home:super_admin' %}" class="dash-menu-item">
+            <i class="ti ti-shield-check" aria-hidden="true"></i>
+            لوحة السوبر أدمن
+          </a>
+          {% endif %}
 
           <form method="post" action="{% url 'accounts:logout' %}">
             {% csrf_token %}

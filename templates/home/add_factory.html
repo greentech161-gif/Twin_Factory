@@ -43,16 +43,16 @@
           </form>
         </div>
       </div>
-    </div> 
+    </div>
 
-    <a href="#" class="dash-bell" aria-label="التنبيهات">
+    <a href="{% url 'home:alerts' %}" class="dash-bell" aria-label="التنبيهات">
       <i class="ti ti-bell" aria-hidden="true"></i>
       <span class="dash-bell-text">التنبيهات</span>
       {% if alerts_count %}
       <span class="dash-badge">{% if alerts_count > 99 %}99+{% else %}{{ alerts_count }}{% endif %}</span>
       {% endif %}
     </a>
-  </div> 
+  </div>
 </header>
 {% endblock %}
 
@@ -67,12 +67,12 @@
             {% csrf_token %}
             <section class="card frm-card">
                 <div class="frm-grid line-one-col">
-                    
+
                     <div class="frm-field">
                         <label for="factory-name">اسم المصنع <span class="frm-req">*</span></label>
                         <input type="text" id="factory-name" name="factory_name" placeholder="مثال: مصنع الرياض للصناعات" required>
                     </div>
-                    
+
                     <div class="frm-field">
                         <label for="factory-location">موقع المصنع / المدينة</label>
                         <input type="text" id="factory-location" name="factory_location" placeholder="مثال: المدينة الصناعية الثانية">
@@ -81,12 +81,15 @@
                 </div>
 
                 <div class="line-actions" style="margin-top: 20px;">
-                    <button type="submit" class="btn btn-primary">حفظ والبدء</button> 
-                    <!-- <a href="{% url 'home:dashboard' %}" class="btn btn-outline">تخطي مؤقتاً</a> -->
+                    <button type="submit" class="btn btn-primary">حفظ والبدء</button>
                 </div>
             </section>
         </form>
 
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'home/dashboard.js' %}"></script>
 {% endblock %}

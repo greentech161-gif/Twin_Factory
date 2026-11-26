@@ -35,13 +35,26 @@
             <nav id="main-nav" class="nav">
                 {% if user.is_authenticated %}
                 <ul class="nav-links">
-                    <li><a href="{% url 'home:dashboard' %}">الرئيسية</a></li>
-                    <li><a href="#">المعدات</a></li>
-                    <li><a href="#">الاستهلاك</a></li>
-                    <li><a href="#">الفواتير</a></li>
+                    <li><a href="{% url 'home:landing' %}">الرئيسية</a></li>
+                    {% if not is_platform_owner %}
+                    <li><a href="{% url 'home:dashboard' %}">الداشبورد</a></li>
+                    <li><a href="{% url 'home:equipment_list' %}">المعدات</a></li>
+                    <li><a href="{% url 'home:alerts' %}">التنبيهات</a></li>
+                    {% endif %}
+                    {% if can_submit_complaint %}
+                    <li><a href="{% url 'complaints:submit' %}">رفع بلاغ</a></li>
+                    <li><a href="{% url 'complaints:my_complaints' %}">بلاغاتي</a></li>
+                    {% endif %}
+                    {% if can_manage_complaints %}
+                    <li><a href="{% url 'complaints:manager_list' %}">إدارة البلاغات</a></li>
+                    {% endif %}
+                    {% if is_platform_owner %}
+                    <li><a href="{% url 'home:super_admin' %}">لوحة السوبر أدمن</a></li>
+                    {% endif %}
                 </ul>
                 <div class="nav-actions">
-                    <form method="post" action="#">
+                    <a href="{% url 'accounts:profile' %}" class="btn btn-outline btn-sm">الملف الشخصي</a>
+                    <form method="post" action="{% url 'accounts:logout' %}">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-outline btn-sm">تسجيل الخروج</button>
                     </form>
@@ -72,7 +85,7 @@
             <div class="footer-brand">
                 <a class="brand" href="{% url 'home:landing' %}">
                     <img src="{% static 'img/logo-light.png' %}" alt="FactoryTwin Ksa" class="brand-logo-img">
-                            <span class="brand-name">G-Tech Nexus</span>
+                    <span class="brand-name">G-Tech Nexus</span>
                 </a>
                 <p>منصة مراقبة استهلاك المعدات في المصانع.</p>
             </div>
@@ -84,8 +97,8 @@
             </ul>
         </div>
         <div class="container">
-            <div class="footer-bottom  " dir="ltr">
-               FactoryTwin Ksa © 2026
+            <div class="footer-bottom" dir="ltr">
+                FactoryTwin Ksa © 2026
             </div>
         </div>
     </footer>

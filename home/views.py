@@ -1,89 +1,124 @@
-from django.shortcuts import render,redirect
-from django.contrib.auth.decorators import login_required
-from django.contrib import messages
 import json
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db.models import Count, Q
 from django.http import JsonResponse
+from django.shortcuts import redirect, render
+
+from accounts.permissions import (
+    can_add_factory_assets,
+    get_user_role,
+    is_platform_owner,
+    manager_or_owner_required,
+    platform_owner_required,
+)
 from .ai_service import ask_gemini_assistant
-from .models import ProductionLine, Equipment , Sensor , Factory
-from django.db.models import Count
 from .alerts_views import unread_count
+from .models import Equipment, Factory, ProductionLine, Sensor
+
+
+def _accessible_factories(user):
+    if is_platform_owner(user):
+        return Factory.objects.all()
+    profile = getattr(user, "profile", None)
+    assigned_id = getattr(profile, "factory_id", None)
+    q = Q(user=user)
+    if assigned_id:
+        q |= Q(id=assigned_id)
+    qs = Factory.objects.filter(q).distinct()
+    # إذا كان عامل مصنع ولا يملك مصنعاً مرتبطاً بعد، نعرض المصانع المتاحة للعرض فقط
+    if not qs.exists() and get_user_role(user) == "worker":
+        return Factory.objects.all()
+    return qs
+
 
 def landing(request):
-    if request.user.is_authenticated:
-        return redirect('home:dashboard')
-    return render(request, 'home/landing.html')
+    if request.user.is_authenticated and is_platform_owner(request.user):
+        return redirect("home:super_admin")
+    return render(request, "home/landing.html")
+
 
 @login_required
 def dashboard(request):
-      if Factory.objects.filter(user=request.user).count()==0:
-          return redirect('home:add_factory')
-      context = {
-        'alerts_count': unread_count(request.user),
-        'devices_count': 14,
-        'monthly_usage': '1,240',
-        'equipment_count': 14,
-        'lines_count': 3,
-        'last_invoice': '3,420',
-    }
-      return render(request, 'home/dashboard.html', context)
+    role = get_user_role(request.user)
+    if is_platform_owner(request.user):
+        return redirect("home:super_admin")
 
-@login_required
+    factories = _accessible_factories(request.user)
+    lines_qs = ProductionLine.objects.filter(factory__in=factories)
+    equipment_qs = Equipment.objects.filter(production_line__factory__in=factories)
+
+    context = {
+        "alerts_count": unread_count(request.user),
+        "user_role": role,
+        "can_add_assets": can_add_factory_assets(request.user),
+        "devices_count": equipment_qs.count() or 14,
+        "monthly_usage": "1,240",
+        "equipment_count": equipment_qs.count(),
+        "lines_count": lines_qs.count(),
+        "last_invoice": "3,420",
+    }
+    return render(request, "home/dashboard.html", context)
+
+
+@manager_or_owner_required
 def add_line(request):
-    if request.method == 'POST':
-        line_name = request.POST.get('line_name')
-        line_location = request.POST.get('line_location')
-        factory_id = request.POST.get('factory_id') 
-        selected_equipment_ids = request.POST.getlist('equipment') 
-        action = request.POST.get('action') 
+    factories = _accessible_factories(request.user)
+    if request.method == "POST":
+        line_name = request.POST.get("line_name")
+        line_location = request.POST.get("line_location")
+        factory_id = request.POST.get("factory_id")
+        selected_equipment_ids = request.POST.getlist("equipment")
 
         if not line_name:
-            messages.error(request, 'اسم خط الإنتاج مطلوب.')
-            return redirect('home:add_line') 
-        
-        selected_factory = Factory.objects.filter(id=factory_id).first()   
+            messages.error(request, "اسم خط الإنتاج مطلوب.")
+            return redirect("home:add_line")
+
+        selected_factory = factories.filter(id=factory_id).first() or factories.first()
         new_line = ProductionLine.objects.create(
             name=line_name,
             location=line_location,
-            factory=selected_factory
+            factory=selected_factory,
         )
 
         if selected_equipment_ids:
             Equipment.objects.filter(id__in=selected_equipment_ids).update(production_line=new_line)
 
-        messages.success(request, 'تم إنشاء خط الإنتاج بنجاح.')
-        return redirect('home:dashboard')
-       
+        messages.success(request, "تم إنشاء خط الإنتاج بنجاح.")
+        return redirect("home:dashboard")
+
     free_equipment = Equipment.objects.filter(production_line__isnull=True)
-    factories = Factory.objects.filter(user= request.user) 
-    
-    context = {
-        'free_equipment': free_equipment,
-        'factories': factories
-    }
-    return render(request, 'home/add_line.html', context)
+    return render(
+        request,
+        "home/add_line.html",
+        {
+            "free_equipment": free_equipment,
+            "factories": factories,
+        },
+    )
 
 
-@login_required
+@manager_or_owner_required
 def add_equipment(request):
-     if request.method == 'POST':
-        eq_name = request.POST.get('eq_name')
-        eq_code = request.POST.get('eq_code')
-        eq_type = request.POST.get('eq_type')
-        eq_line_id = request.POST.get('eq_line') 
-        eq_location = request.POST.get('eq_location')
-        eq_power = request.POST.get('eq_power')
-        eq_date = request.POST.get('eq_date')
-        dev_id = request.POST.get('device_id')
-        dev_method = request.POST.get('device_method')
-        dev_address = request.POST.get('device_address')
+    lines = ProductionLine.objects.filter(factory__in=_accessible_factories(request.user))
+    if request.method == "POST":
+        eq_name = request.POST.get("eq_name")
+        eq_code = request.POST.get("eq_code")
+        eq_type = request.POST.get("eq_type")
+        eq_line_id = request.POST.get("eq_line")
+        eq_location = request.POST.get("eq_location")
+        eq_power = request.POST.get("eq_power")
+        eq_date = request.POST.get("eq_date")
+        dev_id = request.POST.get("device_id")
+        dev_method = request.POST.get("device_method")
+        dev_address = request.POST.get("device_address")
 
         if not eq_name:
-            messages.error(request, 'اسم المعدة مطلوب.')
-            return redirect('home:add_equipment')
+            messages.error(request, "اسم المعدة مطلوب.")
+            return redirect("home:add_equipment")
 
-        production_line = None
-        if eq_line_id:
-            production_line = ProductionLine.objects.filter(id=eq_line_id).first()
+        production_line = lines.filter(id=eq_line_id).first() if eq_line_id else None
 
         new_equipment = Equipment.objects.create(
             name=eq_name,
@@ -95,103 +130,112 @@ def add_equipment(request):
             production_line=production_line,
             device_id=dev_id,
             device_method=dev_method,
-            device_address=dev_address if dev_method != 'manual' else None
+            device_address=dev_address if dev_method != "manual" else None,
         )
 
-        sensor_signals = request.POST.getlist('sensor_signal')
-        sensor_names = request.POST.getlist('sensor_name')
-        sensor_kinds = request.POST.getlist('sensor_kind')
-        sensor_units = request.POST.getlist('sensor_unit')
-        sensor_models = request.POST.getlist('sensor_model')
+        sensor_signals = request.POST.getlist("sensor_signal")
+        sensor_names = request.POST.getlist("sensor_name")
+        sensor_kinds = request.POST.getlist("sensor_kind")
+        sensor_units = request.POST.getlist("sensor_unit")
+        sensor_models = request.POST.getlist("sensor_model")
 
         for i in range(len(sensor_names)):
-            if sensor_names[i].strip(): 
+            if sensor_names[i].strip():
                 Sensor.objects.create(
                     equipment=new_equipment,
                     signal_type=sensor_signals[i],
                     name=sensor_names[i],
                     measurement_type=sensor_kinds[i],
                     unit=sensor_units[i],
-                    sensor_model=sensor_models[i]
+                    sensor_model=sensor_models[i],
                 )
 
-        messages.success(request, 'تم حفظ المعدة وحساساتها بنجاح.')
-        return redirect('home:dashboard')
+        messages.success(request, "تم حفظ المعدة وحساساتها بنجاح.")
+        return redirect("home:dashboard")
 
-     lines = ProductionLine.objects.all()
-     context = {
-        'lines': lines,
-        'selected_line': request.GET.get('selected_line', ''), 
-    }
-     return render(request, 'home/add_equipment.html', context)
+    return render(
+        request,
+        "home/add_equipment.html",
+        {
+            "lines": lines,
+            "selected_line": request.GET.get("selected_line", ""),
+        },
+    )
 
 
 @login_required
 def equipment_list(request):
-    equipments = Equipment.objects.select_related(
-        'production_line'
-    ).order_by('-created_at')
+    if is_platform_owner(request.user):
+        equipments = Equipment.objects.select_related("production_line", "production_line__factory").order_by("-created_at")
+        production_lines = ProductionLine.objects.select_related("factory").annotate(
+            equipment_count=Count("equipments")
+        ).order_by("name")
+    else:
+        factories = _accessible_factories(request.user)
+        equipments = Equipment.objects.filter(
+            Q(production_line__factory__in=factories) | Q(production_line__isnull=True)
+        ).select_related("production_line", "production_line__factory").order_by("-created_at")
+        production_lines = ProductionLine.objects.filter(factory__in=factories).select_related("factory").annotate(
+            equipment_count=Count("equipments")
+        ).order_by("name")
 
-    production_lines = ProductionLine.objects.select_related(
-        'factory'
-    ).annotate(
-        equipment_count=Count('equipments')
-    ).order_by('name')
-
-    context = {
-        'equipments': equipments,
-        'equipment_count': equipments.count(),
-        'production_lines': production_lines,
-    }
-
-    return render(request, 'home/equipment.html', context)
+    return render(
+        request,
+        "home/equipment.html",
+        {
+            "equipments": equipments,
+            "equipment_count": equipments.count(),
+            "production_lines": production_lines,
+            "can_add_assets": can_add_factory_assets(request.user),
+        },
+    )
 
 
 @login_required
 def services_list(request):
-    return render(request, 'home/services.html')
+    return render(request, "home/services.html")
+
 
 @login_required
 def realtime_data(request):
-    return render(request, 'home/realtime_data.html')
+    return render(request, "home/realtime_data.html")
+
 
 @login_required
 def ai_assistant(request):
-    if request.method == 'POST':
+    if request.method == "POST":
         try:
             data = json.loads(request.body)
-            user_message = data.get('message', '')
+            user_message = data.get("message", "")
             ai_response_text = ask_gemini_assistant(user_message)
-           # Return the response without needing to reload the page
-            return JsonResponse({'status': 'success', 'response': ai_response_text})
-
+            return JsonResponse({"status": "success", "response": ai_response_text})
         except Exception as e:
-            return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
-            
-    return render(request, 'home/ai_assistant.html')
+            return JsonResponse({"status": "error", "message": str(e)}, status=500)
+
+    return render(request, "home/ai_assistant.html")
 
 
-@login_required
+@manager_or_owner_required
 def add_factory(request):
-    if request.method == 'POST':
-        factory_name = request.POST.get('factory_name')
-        factory_location = request.POST.get('factory_location')
+    if request.method == "POST":
+        factory_name = request.POST.get("factory_name")
+        factory_location = request.POST.get("factory_location")
 
         if not factory_name:
-            messages.error(request, 'اسم المصنع مطلوب.')
-            return redirect('home:add_factory')
+            messages.error(request, "اسم المصنع مطلوب.")
+            return redirect("home:add_factory")
 
         Factory.objects.create(
             name=factory_name,
             location=factory_location,
-            user=request.user 
+            user=request.user,
         )
-        messages.success(request, 'تم إنشاء مصنعك بنجاح! يمكنك الآن إضافة خطوط الإنتاج.')
-        return redirect('home:dashboard')
+        messages.success(request, "تم إنشاء مصنعك بنجاح! يمكنك الآن إضافة خطوط الإنتاج.")
+        return redirect("home:dashboard")
 
-    return render(request, 'home/add_factory.html')
+    return render(request, "home/add_factory.html")
 
 
-@login_required
-def super_admin(request):     
-    return render(request, 'home/super_admin.html')
+@platform_owner_required
+def super_admin(request):
+    return render(request, "home/super_admin.html")

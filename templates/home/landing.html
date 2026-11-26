@@ -17,7 +17,15 @@
             <h1>اعرف استهلاك معداتك لحظة بلحظة وقلّل تكلفتك</h1>
             <p>أضف معداتك، اربط أجهزة القياس، وتابع قراءاتها واستهلاكها من لوحة واحدة.</p>
             <div class="home-hero-actions">
+                {% if user.is_authenticated %}
+                    {% if is_platform_owner %}
+                    <a href="{% url 'home:super_admin' %}" class="btn btn-primary btn-lg">لوحة السوبر أدمن</a>
+                    {% else %}
+                    <a href="{% url 'home:dashboard' %}" class="btn btn-primary btn-lg">الانتقال للداشبورد</a>
+                    {% endif %}
+                {% else %}
                 <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-lg">ابدأ مجاناً</a>
+                {% endif %}
             </div>
         </div>
 

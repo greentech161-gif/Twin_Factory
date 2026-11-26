@@ -52,7 +52,7 @@
             </div>
         </div>
 
-        <a href="#" class="dash-bell" aria-label="التنبيهات">
+        <a href="{% url 'home:alerts' %}" class="dash-bell" aria-label="التنبيهات">
             <i class="ti ti-bell"></i>
             <span class="dash-bell-text">التنبيهات</span>
         </a>
@@ -79,10 +79,12 @@
                 <p>إدارة ومتابعة خطوط الإنتاج والمعدات التابعة لها</p>
             </div>
 
+            {% if can_add_assets %}
             <a href="{% url 'home:add_line' %}" class="add-line-btn">
                 <span>+</span>
                 إضافة خط إنتاج
             </a>
+            {% endif %}
         </div>
 
         <div class="production-lines-grid">
@@ -125,11 +127,14 @@
             <div class="lines-empty-state">
                 <i class="fas fa-industry"></i>
                 <h3>لا توجد خطوط إنتاج</h3>
+                {% if can_add_assets %}
                 <p>ابدئي بإضافة أول خط إنتاج إلى النظام.</p>
-
                 <a href="{% url 'home:add_line' %}" class="add-line-btn">
                     + إضافة خط إنتاج
                 </a>
+                {% else %}
+                <p>لا توجد خطوط إنتاج مضافة حالياً.</p>
+                {% endif %}
             </div>
 
             {% endfor %}
@@ -143,10 +148,12 @@
             <p>إدارة واستعراض جميع المعدات المسجلة في المصنع.</p>
         </div>
 
+        {% if can_add_assets %}
         <a href="{% url 'home:add_equipment' %}" class="btn btn-primary">
             <i class="ti ti-plus"></i>
             إضافة معدة
         </a>
+        {% endif %}
 
     </section>
 
@@ -299,6 +306,7 @@
 
             <h3>لا توجد معدات حتى الآن</h3>
 
+            {% if can_add_assets %}
             <p>
                 لم تتم إضافة أي معدات بعد.
                 ابدئي بإضافة أول معدة إلى المصنع.
@@ -308,6 +316,9 @@
                 <i class="ti ti-plus"></i>
                 إضافة أول معدة
             </a>
+            {% else %}
+            <p>لا توجد معدات مضافة حالياً.</p>
+            {% endif %}
         </div>
 
         {% endif %}
