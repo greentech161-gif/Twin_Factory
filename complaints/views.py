@@ -94,6 +94,8 @@ def submit_complaint(request):
 @login_required
 def my_complaints(request):
     status = request.GET.get("status", "all")
+    if status not in Complaint.Status.values:
+        status = "all"
     base = Complaint.objects.filter(user=request.user)
 
     counts = base.aggregate(

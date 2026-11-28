@@ -36,7 +36,7 @@
         {% endif %}
 
         <div class="cp-tabs">
-            <a href="{% url 'complaints:my_complaints' %}" class="cp-tab {% if not status %}is-active{% endif %}">
+            <a href="{% url 'complaints:my_complaints' %}" class="cp-tab {% if status == 'all' %}is-active{% endif %}">
                 الكل <span>{{ counts.total }}</span>
             </a>
             <a href="?status=new" class="cp-tab {% if status == 'new' %}is-active{% endif %}">
