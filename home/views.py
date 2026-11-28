@@ -5,6 +5,13 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
+import hmac
+from django.conf import settings
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_GET, require_POST
+from .connection import is_connected, mark_offline, mark_seen
 
 from accounts.permissions import (
     can_add_factory_assets,
@@ -33,6 +40,7 @@ def _accessible_factories(user):
     return qs
 
 
+
 def landing(request):
     if request.user.is_authenticated and is_platform_owner(request.user):
         return redirect("home:super_admin")
@@ -45,6 +53,9 @@ def dashboard(request):
     if is_platform_owner(request.user):
         return redirect("home:super_admin")
 
+    if not request.user.is_superuser and Factory.objects.filter(user=request.user).count() == 0:
+        return redirect("home:add_factory")
+
     factories = _accessible_factories(request.user)
     lines_qs = ProductionLine.objects.filter(factory__in=factories)
     equipment_qs = Equipment.objects.filter(production_line__factory__in=factories)
@@ -53,6 +64,9 @@ def dashboard(request):
         "alerts_count": unread_count(request.user),
         "user_role": role,
         "can_add_assets": can_add_factory_assets(request.user),
+        "factories": factories,
+        "lines": lines_qs,
+        "equipments": equipment_qs,
         "devices_count": equipment_qs.count() or 14,
         "monthly_usage": "1,240",
         "equipment_count": equipment_qs.count(),
@@ -196,10 +210,59 @@ def services_list(request):
     return render(request, "home/services.html")
 
 
+
+def user_equipments(user):
+    qs = Equipment.objects.select_related("production_line__factory")
+    return qs if user.is_superuser else qs.filter(production_line__factory__user=user)
+
 @login_required
 def realtime_data(request):
-    return render(request, "home/realtime_data.html")
+    equipments = user_equipments(request.user).order_by("name")
+    factories = (Factory.objects.all() if request.user.is_superuser
+                 else Factory.objects.filter(user=request.user)).order_by("name")
+    lines = ProductionLine.objects.filter(factory__in=factories).order_by("name")
+    return render(request, "home/realtime_data.html", {
+        "equipments": equipments,
+        "factories": factories,
+        "lines": lines,
+    })
 
+@login_required
+@require_GET
+def realtime_status_api(request):
+    eq = get_object_or_404(user_equipments(request.user), pk=request.GET.get("equipment"))
+    connected = is_connected(eq)
+    if not connected and eq.is_online:   # يكتشف الانقطاع حتى لو الفحص الدوري متوقف
+        mark_offline(eq)
+    seconds = int((timezone.now() - eq.last_seen).total_seconds()) if eq.last_seen else None
+    return JsonResponse({
+        "equipment": eq.id,
+        "connected": connected,
+        "never_connected": eq.last_seen is None,
+        "seconds_since": seconds,
+    })
+
+@csrf_exempt
+@require_POST
+def ingest_readings(request):
+    expected = getattr(settings, "DEVICE_API_KEY", "")
+    if not expected or not hmac.compare_digest(request.headers.get("X-API-Key", ""), expected):
+        return JsonResponse({"ok": False}, status=401)
+    try:
+        data = json.loads(request.body)
+    except ValueError:
+        return JsonResponse({"ok": False}, status=400)
+
+    device_id = data.get("device_id") if isinstance(data, dict) else None
+    if not device_id:
+        return JsonResponse({"ok": False}, status=400)
+
+    eq = Equipment.objects.filter(device_id=device_id).first()
+    if not eq:
+        return JsonResponse({"ok": False}, status=404)
+
+    mark_seen(eq)
+    return JsonResponse({"ok": True})
 
 @login_required
 def ai_assistant(request):

@@ -16,6 +16,8 @@ urlpatterns = [
    path('super_admin/', admin_views.super_admin, name='super_admin'),
    path('super_admin/users/<int:pk>/toggle/', admin_views.toggle_user_active, name='toggle_user_active'),
    path('realtime_data/', views.realtime_data, name='realtime_data'),
+   path('realtime_data/api/status/', views.realtime_status_api, name='realtime_status_api'),
+   path('api/readings/', views.ingest_readings, name='ingest_readings'),
    
    # التنبيهات
    path('alerts/', alerts_views.alerts_page, name='alerts'),

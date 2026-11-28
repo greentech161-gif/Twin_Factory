@@ -44,7 +44,8 @@ class Equipment(models.Model):
     device_id = models.CharField(max_length=100, blank=True, null=True, verbose_name="رقم الجهاز (MAC/ID)")
     device_method = models.CharField(max_length=50, blank=True, null=True, verbose_name="طريقة الربط")
     device_address = models.CharField(max_length=255, blank=True, null=True, verbose_name="العنوان (IP/Topic)")
-
+    last_seen = models.DateTimeField(blank=True, null=True, verbose_name="آخر وقت اتصال")
+    is_online = models.BooleanField(default=False, verbose_name="حالة الاتصال (نشط/منقطع)")
     class Meta:
         verbose_name = "معدة"
         verbose_name_plural = "المعدات"
@@ -86,6 +87,7 @@ class Alert(models.Model):
         ('temperature', 'حرارة'),
         ('humidity', 'رطوبة'),
         ('pressure', 'ضغط'),
+        ('connection', 'انقطاع بيانات الحساس'),
         ('system', 'نظام عام'),
     ]
 
