@@ -3,17 +3,19 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_GET, require_POST
 
+from accounts.permissions import is_platform_owner
 from audit.services import log_action
 
+from .access import accessible_factories
 from .models import Alert
 
 
 def user_alerts(user):
-    """تنبيهات المستخدم: المعدة -> خط الإنتاج -> المصنع -> المستخدم (بدون المخفي)."""
-    return Alert.objects.filter(
-        source__production_line__factory__user=user,
-        is_hidden=False,
-    )
+    """تنبيهات المستخدم حسب دوره، الأحدث أولاً (بدون المخفي): مالك المنصة يرى الكل، وغيره مصنعه فقط."""
+    qs = Alert.objects.filter(is_hidden=False).order_by("-created_at")
+    if is_platform_owner(user):
+        return qs
+    return qs.filter(source__production_line__factory__in=accessible_factories(user))
 
 
 def unread_count(user):
