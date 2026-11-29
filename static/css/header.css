@@ -287,3 +287,12 @@
     color: var(--color-dark);
     font-weight: 600;
 }
+
+/* صفحات تحمّل Bootstrap: نحمي عرض الهيدر والمسار من .container تبعه */
+.dash-topbar .container,
+.site-crumbs-wrap.container {
+    width: 100%;
+    max-width: var(--container-width);
+    margin-inline: auto;
+    padding-inline: 20px;
+}
