@@ -238,20 +238,25 @@
 <div class="cp-wrap" dir="rtl">
     <div class="cp-page">
 
-        <div class="cp-head">
+<div class="cp-head">
             <div>
                 <h1>لوحة متابعة طلبات الصيانة</h1>
                 <p>مراجعة البلاغات الواردة من مشغلي خطوط الإنتاج وتحديد مسار المعالجة.</p>
             </div>
-            {% if can_submit_complaint %}
-            <a href="{% url 'complaints:my_complaints' %}" class="cp-btn cp-btn--ghost">
-                <i class="ti ti-user-check"></i> طلباتي الشخصية
-            </a>
-            {% else %}
-            <a href="{% url 'home:dashboard' %}" class="cp-btn cp-btn--ghost">
-                <i class="ti ti-arrow-right"></i> العودة للرئيسية
-            </a>
-            {% endif %}
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                {% if can_submit_complaint %}
+                <a href="{% url 'complaints:submit' %}" class="cp-btn cp-btn--primary">
+                    <i class="ti ti-plus"></i> طلب صيانة جديد
+                </a>
+                <a href="{% url 'complaints:my_complaints' %}" class="cp-btn cp-btn--ghost">
+                    <i class="ti ti-user-check"></i> طلباتي الشخصية
+                </a>
+                {% else %}
+                <a href="{% url 'home:dashboard' %}" class="cp-btn cp-btn--ghost">
+                    <i class="ti ti-arrow-right"></i> العودة للرئيسية
+                </a>
+                {% endif %}
+            </div>
         </div>
 
         {% if messages %}

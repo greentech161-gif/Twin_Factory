@@ -43,9 +43,10 @@ def can_add_factory_assets(user) -> bool:
 
 
 def can_submit_complaint(user) -> bool:
-    """رفع شكوى: لعامل المصنع والمسؤول الشامل فقط (غير مسموح لمدير المصنع)."""
+    """رفع شكوى: لعامل المصنع، مدير المصنع، والمسؤول الشامل."""
     return get_user_role(user) in (
         Profile.Role.WORKER,
+        Profile.Role.FACTORY_MANAGER,
         Profile.Role.PLATFORM_OWNER,
     )
 
@@ -79,5 +80,6 @@ manager_or_owner_required = role_required(
 )
 complaint_submitter_required = role_required(
     Profile.Role.WORKER,
+    Profile.Role.FACTORY_MANAGER,
     Profile.Role.PLATFORM_OWNER,
 )
