@@ -9,10 +9,10 @@ from home.models import Equipment
 
 
 class Command(BaseCommand):
-    help = "يكتشف المعدات التي توقفت بياناتها وينشئ تنبيهاً"
+    help = "Detects equipment whose data has stopped and generates an alert."
 
     def add_arguments(self, parser):
-        parser.add_argument("--loop", action="store_true", help="يعيد الفحص كل 15 ثانية (للتطوير)")
+        parser.add_argument("--loop", action="store_true", help="Re-checks every 15 seconds")
 
     def run_once(self):
         limit = timezone.now() - offline_after()

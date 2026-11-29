@@ -184,8 +184,7 @@
                     <span class="text-muted fs-7">{{ f.lines_count }} خطوط · {{ f.equipment_count }} معدات</span>
                     {% if f.critical_alerts %}
                     <span
-                        class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1">{{
-                        f.critical_alerts }}
+                        class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1">{{f.critical_alerts }}
                         تنبيه حرج</span>
                     {% else %}
                     <span
@@ -217,12 +216,10 @@
                                 <td class="align-middle">
                                     {% for a in eq.active_alerts %}
                                     {% if a.severity == 'critical' or a.severity == 'high' %}
-                                    <span class="sa-badge alert-critical mb-1">{{ a.get_alert_type_display }} ({{
-                                        a.get_severity_display }})</span>
+                                    <span class="sa-badge alert-critical mb-1">{{ a.get_alert_type_display }} ({{a.get_severity_display }})</span>
                                     {% else %}
                                     <span class="sa-badge bg-dark-dim text-muted mb-1"
-                                        style="background-color: #333; color: #aaa;">{{ a.get_alert_type_display }} ({{
-                                        a.get_severity_display }})</span>
+                                        style="background-color: #333; color: #aaa;">{{ a.get_alert_type_display }} ({{a.get_severity_display }})</span>
                                     {% endif %}
                                     {% empty %}
                                     <span class="sa-badge bg-success-dim text-success">مستقرة</span>
