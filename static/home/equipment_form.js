@@ -2,18 +2,18 @@ document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('equipment-form');
     if (!form) return;
 
-    // 1. القواميس للحساسات
+    // 1. القواميس للحساسات والحدود الطبيعية الافتراضية
     const kinds = {
         analog: {
-            temperature: { label: 'حرارة', units: ['°C', '°F', 'K'] },
-            humidity: { label: 'رطوبة', units: ['%'] },
-            pressure: { label: 'ضغط', units: ['bar', 'Pa', 'psi'] },
-            vibration: { label: 'اهتزاز', units: ['mm/s', 'g'] },
-            energy: { label: 'استهلاك الكهرباء', units: ['kWh'] }
+            temperature: { label: 'حرارة', units: ['°C', '°F', 'K'], min: 15, max: 42 },
+            humidity: { label: 'رطوبة', units: ['%'], min: 20, max: 60 },
+            pressure: { label: 'ضغط', units: ['bar', 'Pa', 'psi'], min: 1.5, max: 3.5 },
+            vibration: { label: 'اهتزاز', units: ['mm/s', 'g'], min: 0, max: 4.5 },
+            energy: { label: 'استهلاك الكهرباء', units: ['kWh'], min: 0, max: 100 }
         },
         digital: {
-            run: { label: 'حالة التشغيل', units: ['0 / 1'] },
-            leak: { label: 'إنذار تسرب', units: ['0 / 1'] }
+            run: { label: 'حالة التشغيل', units: ['0 / 1'], min: 0, max: 1 },
+            leak: { label: 'إنذار تسرب', units: ['0 / 1'], min: 0, max: 0 }
         }
     };
 
@@ -28,40 +28,44 @@ document.addEventListener('DOMContentLoaded', function () {
         sensorList.appendChild(card);
         emptyMessage.hidden = true;
 
-        // ترقيم الحساس
         card.querySelector('.js-idx').textContent = sensorList.children.length;
 
-        // زر الحذف
         card.querySelector('.js-remove').addEventListener('click', () => {
             card.remove();
             emptyMessage.hidden = (sensorList.children.length > 0);
-            // إعادة الترقيم بعد الحذف
             Array.from(sensorList.children).forEach((child, index) => {
                 child.querySelector('.js-idx').textContent = index + 1;
             });
         });
 
-        // تغيير نوع الإشارة (رقمي/تناظري)
         card.querySelectorAll('[data-signal]').forEach(btn => {
             btn.addEventListener('click', e => {
-                let signal = e.currentTarget.dataset.signal;
+                const signal = e.currentTarget.dataset.signal;
                 card.querySelector('.js-signal').value = signal;
                 card.querySelectorAll('[data-signal]').forEach(b => b.classList.toggle('is-on', b === btn));
-                
-                let kindSelect = card.querySelector('.js-kind');
-                kindSelect.innerHTML = Object.entries(kinds[signal]).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
-                
+
+                const kindSelect = card.querySelector('.js-kind');
+                const unitSelect = card.querySelector('.js-unit');
+                const minInput = card.querySelector('.js-min');
+                const maxInput = card.querySelector('.js-max');
+
+                kindSelect.innerHTML = Object.entries(kinds[signal])
+                    .map(([k, v]) => `<option value="${k}">${v.label}</option>`)
+                    .join('');
+
                 kindSelect.onchange = () => {
-                    card.querySelector('.js-unit').innerHTML = kinds[signal][kindSelect.value].units.map(u => `<option value="${u}">${u}</option>`).join('');
+                    const cfg = kinds[signal][kindSelect.value];
+                    unitSelect.innerHTML = cfg.units.map(u => `<option value="${u}">${u}</option>`).join('');
+                    if (minInput && cfg.min !== undefined) minInput.value = cfg.min;
+                    if (maxInput && cfg.max !== undefined) maxInput.value = cfg.max;
                 };
-                kindSelect.onchange(); 
+                kindSelect.onchange();
             });
         });
-        
+
         card.querySelector('[data-signal="analog"]').click();
     }
 
-    // ربط زر "إضافة حساس" بالدالة
     const addBtn = document.getElementById('add-sensor');
     if (addBtn) {
         addBtn.addEventListener('click', addSensor);
@@ -79,18 +83,31 @@ document.addEventListener('DOMContentLoaded', function () {
     // 4. التحقق قبل الإرسال
     form.addEventListener('submit', function (e) {
         errorBox.hidden = true;
-        
-        // التحقق من وجود حساس واحد على الأقل
+
         if (sensorList.children.length === 0) {
-            e.preventDefault(); // منع إرسال الفورم
+            e.preventDefault();
             errorBox.textContent = 'يجب إضافة حساس واحد على الأقل للمعدة.';
             errorBox.hidden = false;
-            window.scrollTo({ top: 0, behavior: 'smooth' }); // الصعود لرؤية رسالة الخطأ
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
+
+        const mins = form.querySelectorAll('.js-min');
+        const maxs = form.querySelectorAll('.js-max');
+        for (let i = 0; i < mins.length; i++) {
+            const minVal = parseFloat(mins[i].value);
+            const maxVal = parseFloat(maxs[i].value);
+            if (!Number.isNaN(minVal) && !Number.isNaN(maxVal) && minVal > maxVal) {
+                e.preventDefault();
+                errorBox.textContent = `في الحساس رقم (${i + 1}): الحد الأدنى الطبيعي لا يمكن أن يكون أكبر من الحد الأعلى الطبيعي.`;
+                errorBox.hidden = false;
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
         }
     });
 
-    // منع الإرسال بالإنتر بالخطأ
-    form.addEventListener('keydown', e => { 
-        if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault(); 
+    form.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault();
     });
 });

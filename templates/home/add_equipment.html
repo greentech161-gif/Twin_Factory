@@ -125,7 +125,7 @@
     <!-- القسم الثاني: الحساسات -->
     <section class="card frm-card frm-section-mb">
       <h2 class="frm-card-title">الحساسات <span class="frm-req">*</span></h2>
-      <p class="frm-hint">أضف الحساسات المركّبة على المعدة (يجب إضافة حساس واحد على الأقل).</p>
+      <p class="frm-hint">أضف الحساسات المركّبة على المعدة وحدد النطاق الطبيعي لكل حساس لإرسال تنبيهات التنبؤ بالعطل تلقائياً.</p>
 
       <div id="sensor-list"></div>
 
@@ -205,6 +205,14 @@
       <div class="frm-field">
         <label>موديل الحساس</label>
         <input type="text" name="sensor_model" placeholder="مثال: DS18B20">
+      </div>
+      <div class="frm-field">
+        <label>الحد الأدنى الطبيعي</label>
+        <input type="number" name="sensor_min_normal" class="js-min" step="any" placeholder="مثال: 15">
+      </div>
+      <div class="frm-field">
+        <label>الحد الأعلى الطبيعي</label>
+        <input type="number" name="sensor_max_normal" class="js-max" step="any" placeholder="مثال: 42">
       </div>
     </div>
   </div>

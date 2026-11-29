@@ -16,7 +16,7 @@ class Factory(models.Model):
     def __str__(self):
         return self.name
 
-    
+
 class ProductionLine(models.Model):
     factory = models.ForeignKey(Factory, on_delete=models.SET_NULL, null=True, blank=True, related_name='lines', verbose_name="المصنع")
     name = models.CharField(max_length=255, verbose_name="اسم خط الإنتاج")
@@ -30,6 +30,7 @@ class ProductionLine(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class Equipment(models.Model):
     name = models.CharField(max_length=255, verbose_name="اسم المعدة")
@@ -46,6 +47,7 @@ class Equipment(models.Model):
     device_address = models.CharField(max_length=255, blank=True, null=True, verbose_name="العنوان (IP/Topic)")
     last_seen = models.DateTimeField(blank=True, null=True, verbose_name="آخر وقت اتصال")
     is_online = models.BooleanField(default=False, verbose_name="حالة الاتصال (نشط/منقطع)")
+
     class Meta:
         verbose_name = "معدة"
         verbose_name_plural = "المعدات"
@@ -53,7 +55,7 @@ class Equipment(models.Model):
     def __str__(self):
         return f"{self.name} ({self.code})" if self.code else self.name
 
-    
+
 class Sensor(models.Model):
     SIGNAL_CHOICES = [
         ('analog', 'تناظري (Analog)'),
@@ -66,6 +68,8 @@ class Sensor(models.Model):
     measurement_type = models.CharField(max_length=100, blank=True, null=True, verbose_name="نوع القياس")
     unit = models.CharField(max_length=50, blank=True, null=True, verbose_name="الوحدة")
     sensor_model = models.CharField(max_length=100, blank=True, null=True, verbose_name="موديل الحساس")
+    min_normal = models.FloatField(blank=True, null=True, verbose_name="الحد الأدنى الطبيعي")
+    max_normal = models.FloatField(blank=True, null=True, verbose_name="الحد الأعلى الطبيعي")
 
     class Meta:
         verbose_name = "حساس"

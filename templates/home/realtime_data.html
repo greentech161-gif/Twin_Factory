@@ -47,8 +47,6 @@
         </div>
       </div>
 
-
-
     <a href="{% url 'home:alerts' %}" class="dash-bell" aria-label="التنبيهات">
       <i class="ti ti-bell" aria-hidden="true"></i>
       <span class="dash-bell-text">التنبيهات</span>
@@ -57,7 +55,7 @@
       {% endif %}
     </a>
 
-  </div> 
+  </div>
 </header>
 {% endblock %}
 
@@ -155,54 +153,47 @@
 
     </div>
 
-   
-    <section class="sa-card rt-predict mb-4" id="predict-card" data-level="high" aria-labelledby="predict-title">
+    <section class="sa-card rt-predict mb-4" id="predict-card" data-level="{{ prediction.risk_level }}" aria-labelledby="predict-title">
         <header class="rt-card-head">
             <h2 class="rt-card-title" id="predict-title">
                 <i class="ti ti-heartbeat" aria-hidden="true"></i> توقع الأعطال
             </h2>
-            <span class="rt-muted">آخر تحليل: <span id="predict-updated">منذ دقيقتين</span></span>
+            <span class="rt-muted">آخر تحليل: <span id="predict-updated">مباشر</span></span>
         </header>
 
         <div class="rt-predict-grid">
 
             <div class="rt-gauge">
-                <svg viewBox="0 0 200 112" role="img" aria-label="احتمال حدوث عطل 68 بالمئة">
+                <svg viewBox="0 0 200 112" role="img" aria-label="احتمال حدوث عطل {{ prediction.risk_percent }} بالمئة">
                     <path class="rt-gauge-track" d="M20 100 A80 80 0 0 1 180 100" pathLength="100" />
                     <path class="rt-gauge-fill" id="risk-arc" d="M20 100 A80 80 0 0 1 180 100" pathLength="100"
-                        stroke-dasharray="68 100" />
+                        stroke-dasharray="{{ prediction.risk_percent }} 100" />
                 </svg>
                 <div class="rt-gauge-text">
-                    <strong id="risk-value" dir="ltr">68%</strong>
+                    <strong id="risk-value" dir="ltr">{{ prediction.risk_percent }}%</strong>
                     <span>احتمال حدوث عطل</span>
                 </div>
             </div>
 
             <div class="rt-predict-main">
-                <span class="rt-level-chip" id="risk-level">خطر مرتفع</span>
-                <p class="rt-eta">العطل المتوقع خلال <strong id="risk-eta">3 إلى 5 أيام</strong></p>
-                <p class="rt-cause">السبب المحتمل: ارتفاع متواصل في درجة حرارة المضخة، وقد يشير إلى ضعف في التبريد.</p>
+                <span class="rt-level-chip" id="risk-level">{{ prediction.risk_label }}</span>
+                <p class="rt-eta">حالة التوقع: <strong id="risk-eta">{{ prediction.eta_text }}</strong></p>
+                <p class="rt-cause" id="risk-cause">{{ prediction.cause_text }}</p>
                 <div class="rt-recommend">
                     <i class="ti ti-tool" aria-hidden="true"></i>
-                    <span>الإجراء المقترح: افحص نظام التبريد خلال 48 ساعة.</span>
+                    <span id="risk-recommend">{{ prediction.recommendation }}</span>
                 </div>
             </div>
 
             <div class="rt-factors">
                 <h3 class="rt-sub-title">العوامل المؤثرة في التوقع</h3>
                 <ul class="rt-factor-list">
+                    {% for f in prediction.factors %}
                     <li>
-                        <div class="rt-factor-row"><span>درجة الحرارة</span><span dir="ltr">62%</span></div>
-                        <div class="rt-bar"><span style="--w: 62%"></span></div>
+                        <div class="rt-factor-row"><span>{{ f.label }}</span><span dir="ltr">{{ f.percent }}%</span></div>
+                        <div class="rt-bar"><span style="--w: {{ f.percent }}%"></span></div>
                     </li>
-                    <li>
-                        <div class="rt-factor-row"><span>الضغط</span><span dir="ltr">25%</span></div>
-                        <div class="rt-bar"><span style="--w: 25%"></span></div>
-                    </li>
-                    <li>
-                        <div class="rt-factor-row"><span>الرطوبة</span><span dir="ltr">13%</span></div>
-                        <div class="rt-bar"><span style="--w: 13%"></span></div>
-                    </li>
+                    {% endfor %}
                 </ul>
             </div>
 
@@ -233,7 +224,6 @@
                         <button type="button" aria-pressed="false">رطوبة</button>
                         <button type="button" aria-pressed="false">ضغط</button>
                     </div>
-                    <!-- مساحة مخصصة لمكتبة الرسم البياني لاحقاً -->
                     <div
                         class="chart-placeholder d-flex flex-column align-items-center justify-content-center text-muted rounded">
                         <i class="ti ti-chart-area-line fs-1 mb-2 opacity-50"></i>
@@ -324,7 +314,7 @@
                     <p>لا توجد تنبيهات نشطة لهذه المعدة</p>
                 </div>
 
-                <a href="#" class="rt-link-all">عرض كل تنبيهات المعدة</a>
+                <a href="{% url 'home:alerts' %}" class="rt-link-all">عرض كل التنبيهات</a>
             </section>
         </div>
 
@@ -356,7 +346,7 @@
 
         function onLine() {
             fill(e, allEq, 'line', l.value);
-            e.dispatchEvent(new Event('change'));   // يحدّث حالة الاتصال للمعدة الجديدة
+            e.dispatchEvent(new Event('change'));
         }
 
         function onFactory() {
@@ -405,7 +395,6 @@
             var left = list.children.length;
             count.textContent = left ? left + ' نشطة' : 'لا يوجد';
             if (!left) { empty.hidden = false; }
-            // لاحقاً: أرسل طلباً للخادم لتسجيل أن التنبيه تم الاطلاع عليه
         });
     })();
 </script>
@@ -427,11 +416,28 @@
         }
 
         function show(state, text) {
-            // state: online | offline | unknown
             scope.dataset.connected = state === 'online' ? 'true' : (state === 'offline' ? 'false' : 'unknown');
             indicator.classList.toggle('is-offline', state === 'offline');
             indicator.classList.toggle('is-unknown', state === 'unknown');
             statusText.textContent = text;
+        }
+
+        function renderPrediction(p) {
+            if (!p) return;
+            var card = document.getElementById('predict-card');
+            var arc = document.getElementById('risk-arc');
+            var val = document.getElementById('risk-value');
+            var lvl = document.getElementById('risk-level');
+            var eta = document.getElementById('risk-eta');
+            var cause = document.getElementById('risk-cause');
+            var rec = document.getElementById('risk-recommend');
+            if (card) card.dataset.level = p.risk_level || 'low';
+            if (arc) arc.setAttribute('stroke-dasharray', (p.risk_percent || 0) + ' 100');
+            if (val) val.textContent = (p.risk_percent || 0) + '%';
+            if (lvl) lvl.textContent = p.risk_label || '';
+            if (eta) eta.textContent = p.eta_text || '';
+            if (cause) cause.textContent = p.cause_text || '';
+            if (rec) rec.textContent = p.recommendation || '';
         }
 
         function render(d) {
@@ -442,6 +448,7 @@
             } else {
                 show('offline', 'انقطع الاتصال بالحساس (آخر قراءة منذ ' + ago(d.seconds_since) + ')');
             }
+            renderPrediction(d.prediction);
         }
 
         function poll() {

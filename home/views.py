@@ -1,17 +1,16 @@
+import hmac
 import json
+from datetime import timedelta
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
 from django.http import JsonResponse
-from django.shortcuts import redirect, render
-import hmac
-from django.conf import settings
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
-from .connection import is_connected, mark_offline, mark_seen
 
 from accounts.permissions import (
     can_add_factory_assets,
@@ -22,7 +21,8 @@ from accounts.permissions import (
 )
 from .ai_service import ask_gemini_assistant
 from .alerts_views import unread_count
-from .models import Equipment, Factory, ProductionLine, Sensor
+from .connection import is_connected, mark_offline, mark_seen
+from .models import Alert, Equipment, Factory, ProductionLine, Sensor
 
 
 def _accessible_factories(user):
@@ -34,11 +34,175 @@ def _accessible_factories(user):
     if assigned_id:
         q |= Q(id=assigned_id)
     qs = Factory.objects.filter(q).distinct()
-    # إذا كان عامل مصنع ولا يملك مصنعاً مرتبطاً بعد، نعرض المصانع المتاحة للعرض فقط
     if not qs.exists() and get_user_role(user) == "worker":
         return Factory.objects.all()
     return qs
 
+
+def _to_float(val):
+    try:
+        if val is None or val == "":
+            return None
+        return float(val)
+    except (TypeError, ValueError):
+        return None
+
+
+def _map_alert_type(measurement_type: str) -> str:
+    m = (measurement_type or "").lower()
+    if "temp" in m or "حرار" in m:
+        return "temperature"
+    if "hum" in m or "رطوب" in m:
+        return "humidity"
+    if "pres" in m or "ضغط" in m:
+        return "pressure"
+    return "system"
+
+
+def _evaluate_readings_and_create_alerts(equipment: Equipment, readings_map: dict):
+    """يفحص القراءات مقابل الحدود الطبيعية للحساسات ويُنشئ تنبيهات عند تجاوز النطاق."""
+    created_alerts = []
+    recent_cutoff = timezone.now() - timedelta(minutes=5)
+
+    for sensor in equipment.sensors.all():
+        candidates = [
+            sensor.measurement_type,
+            sensor.name,
+            _map_alert_type(sensor.measurement_type or sensor.name),
+        ]
+        val = None
+        for key in candidates:
+            if key and key in readings_map:
+                val = _to_float(readings_map[key])
+                if val is not None:
+                    break
+
+        if val is None:
+            continue
+
+        breach_reason = None
+        severity = "medium"
+
+        if sensor.max_normal is not None and val > sensor.max_normal:
+            diff = val - sensor.max_normal
+            ratio = diff / max(abs(sensor.max_normal), 1.0)
+            severity = "critical" if ratio >= 0.25 else "high"
+            unit = sensor.unit or ""
+            breach_reason = (
+                f"تجاوز قراءة الحساس ({sensor.name}) الحد الأعلى الطبيعي "
+                f"({val} {unit} > {sensor.max_normal} {unit}) — احتمال عطل مرتفع."
+            )
+        elif sensor.min_normal is not None and val < sensor.min_normal:
+            diff = sensor.min_normal - val
+            ratio = diff / max(abs(sensor.min_normal), 1.0)
+            severity = "critical" if ratio >= 0.25 else "medium"
+            unit = sensor.unit or ""
+            breach_reason = (
+                f"انخفاض قراءة الحساس ({sensor.name}) عن الحد الأدنى الطبيعي "
+                f"({val} {unit} < {sensor.min_normal} {unit}) — احتمال خلل تشغيلي."
+            )
+
+        if breach_reason:
+            already_exists = Alert.objects.filter(
+                source=equipment,
+                message=breach_reason,
+                created_at__gte=recent_cutoff,
+                is_hidden=False,
+            ).exists()
+            if not already_exists:
+                alert = Alert.objects.create(
+                    alert_type=_map_alert_type(sensor.measurement_type or sensor.name),
+                    severity=severity,
+                    source=equipment,
+                    message=breach_reason,
+                )
+                created_alerts.append(alert)
+
+    return created_alerts
+
+
+def _build_fault_prediction(equipment_qs):
+    """حساب مؤشر توقع الأعطال من التنبيهات النشطة والحدود المسجلة على الحساسات."""
+    active_alerts = Alert.objects.filter(
+        source__in=equipment_qs,
+        is_hidden=False,
+        is_resolved=False,
+    ).select_related("source")
+
+    critical_cnt = active_alerts.filter(severity="critical").count()
+    high_cnt = active_alerts.filter(severity="high").count()
+    medium_cnt = active_alerts.filter(severity="medium").count()
+    low_cnt = active_alerts.filter(severity="low").count()
+
+    sensors_with_limits = Sensor.objects.filter(
+        equipment__in=equipment_qs
+    ).filter(Q(min_normal__isnull=False) | Q(max_normal__isnull=False))
+
+    raw_score = (critical_cnt * 32) + (high_cnt * 20) + (medium_cnt * 12) + (low_cnt * 6)
+    if raw_score == 0 and sensors_with_limits.exists():
+        risk_percent = 14
+    elif raw_score == 0:
+        risk_percent = 18
+    else:
+        risk_percent = min(96, max(15, raw_score))
+
+    if risk_percent >= 60:
+        risk_level = "high"
+        risk_label = "خطر مرتفع"
+        eta_text = "خلال 24 إلى 72 ساعة"
+        recommendation = "افحص الحساسات المتجاوزة للحد الطبيعي وأوقف التشغيل غير الضروري فوراً."
+    elif risk_percent >= 30:
+        risk_level = "medium"
+        risk_label = "خطر متوسط"
+        eta_text = "خلال 3 إلى 5 أيام"
+        recommendation = "جدول فحصاً وقائياً للمعدة وتأكد من استقرار قراءات الحرارة والضغط والرطوبة."
+    else:
+        risk_level = "low"
+        risk_label = "مستقر"
+        eta_text = "لا يوجد عطل وشيك"
+        recommendation = "القراءات ضمن النطاق الطبيعي المحدد؛ استمر في المراقبة الدورية."
+
+    latest_alert = active_alerts.order_by("-created_at").first()
+    if latest_alert:
+        cause_text = latest_alert.message
+    elif sensors_with_limits.exists():
+        cause_text = "جميع الحساسات المربوطة ضمن الحدود الطبيعية المحددة."
+    else:
+        cause_text = "أضف حدوداً طبيعية للحساسات لتفعيل التنبؤ الدقيق بتجاوز القيم."
+
+    temp_cnt = active_alerts.filter(alert_type="temperature").count()
+    hum_cnt = active_alerts.filter(alert_type="humidity").count()
+    pres_cnt = active_alerts.filter(alert_type="pressure").count()
+    total_type_hits = max(1, temp_cnt + hum_cnt + pres_cnt)
+
+    if temp_cnt + hum_cnt + pres_cnt == 0:
+        factors = [
+            {"label": "درجة الحرارة", "percent": 45},
+            {"label": "الضغط", "percent": 30},
+            {"label": "الرطوبة", "percent": 25},
+        ]
+    else:
+        t_pct = round((temp_cnt / total_type_hits) * 100)
+        p_pct = round((pres_cnt / total_type_hits) * 100)
+        h_pct = max(0, 100 - t_pct - p_pct)
+        factors = [
+            {"label": "درجة الحرارة", "percent": t_pct},
+            {"label": "الضغط", "percent": p_pct},
+            {"label": "الرطوبة", "percent": h_pct},
+        ]
+
+    return {
+        "risk_percent": risk_percent,
+        "risk_level": risk_level,
+        "risk_label": risk_label,
+        "eta_text": eta_text,
+        "cause_text": cause_text,
+        "recommendation": recommendation,
+        "factors": factors,
+        "active_alerts_count": active_alerts.count(),
+        "monitored_sensors_count": sensors_with_limits.count(),
+        "latest_alerts": active_alerts.order_by("-created_at")[:3],
+    }
 
 
 def landing(request):
@@ -152,19 +316,25 @@ def add_equipment(request):
         sensor_kinds = request.POST.getlist("sensor_kind")
         sensor_units = request.POST.getlist("sensor_unit")
         sensor_models = request.POST.getlist("sensor_model")
+        sensor_mins = request.POST.getlist("sensor_min_normal")
+        sensor_maxs = request.POST.getlist("sensor_max_normal")
 
         for i in range(len(sensor_names)):
             if sensor_names[i].strip():
+                min_val = _to_float(sensor_mins[i]) if i < len(sensor_mins) else None
+                max_val = _to_float(sensor_maxs[i]) if i < len(sensor_maxs) else None
                 Sensor.objects.create(
                     equipment=new_equipment,
-                    signal_type=sensor_signals[i],
-                    name=sensor_names[i],
-                    measurement_type=sensor_kinds[i],
-                    unit=sensor_units[i],
-                    sensor_model=sensor_models[i],
+                    signal_type=sensor_signals[i] if i < len(sensor_signals) else "analog",
+                    name=sensor_names[i].strip(),
+                    measurement_type=sensor_kinds[i] if i < len(sensor_kinds) else "",
+                    unit=sensor_units[i] if i < len(sensor_units) else "",
+                    sensor_model=sensor_models[i] if i < len(sensor_models) else "",
+                    min_normal=min_val,
+                    max_normal=max_val,
                 )
 
-        messages.success(request, "تم حفظ المعدة وحساساتها بنجاح.")
+        messages.success(request, "تم حفظ المعدة وحساساتها والحدود الطبيعية بنجاح.")
         return redirect("home:dashboard")
 
     return render(
@@ -210,37 +380,50 @@ def services_list(request):
     return render(request, "home/services.html")
 
 
-
 def user_equipments(user):
     qs = Equipment.objects.select_related("production_line__factory")
-    return qs if user.is_superuser else qs.filter(production_line__factory__user=user)
+    return qs if is_platform_owner(user) else qs.filter(production_line__factory__in=_accessible_factories(user)).distinct()
+
 
 @login_required
 def realtime_data(request):
     equipments = user_equipments(request.user).order_by("name")
-    factories = (Factory.objects.all() if request.user.is_superuser
-                 else Factory.objects.filter(user=request.user)).order_by("name")
+    factories = _accessible_factories(request.user).order_by("name")
     lines = ProductionLine.objects.filter(factory__in=factories).order_by("name")
+    prediction = _build_fault_prediction(equipments)
     return render(request, "home/realtime_data.html", {
+        "alerts_count": unread_count(request.user),
         "equipments": equipments,
         "factories": factories,
         "lines": lines,
+        "prediction": prediction,
     })
+
 
 @login_required
 @require_GET
 def realtime_status_api(request):
     eq = get_object_or_404(user_equipments(request.user), pk=request.GET.get("equipment"))
     connected = is_connected(eq)
-    if not connected and eq.is_online:   # يكتشف الانقطاع حتى لو الفحص الدوري متوقف
+    if not connected and eq.is_online:
         mark_offline(eq)
     seconds = int((timezone.now() - eq.last_seen).total_seconds()) if eq.last_seen else None
+    prediction = _build_fault_prediction(Equipment.objects.filter(pk=eq.pk))
     return JsonResponse({
         "equipment": eq.id,
         "connected": connected,
         "never_connected": eq.last_seen is None,
         "seconds_since": seconds,
+        "prediction": {
+            "risk_percent": prediction["risk_percent"],
+            "risk_level": prediction["risk_level"],
+            "risk_label": prediction["risk_label"],
+            "eta_text": prediction["eta_text"],
+            "cause_text": prediction["cause_text"],
+            "recommendation": prediction["recommendation"],
+        },
     })
+
 
 @csrf_exempt
 @require_POST
@@ -257,12 +440,25 @@ def ingest_readings(request):
     if not device_id:
         return JsonResponse({"ok": False}, status=400)
 
-    eq = Equipment.objects.filter(device_id=device_id).first()
+    eq = Equipment.objects.prefetch_related("sensors").filter(device_id=device_id).first()
     if not eq:
         return JsonResponse({"ok": False}, status=404)
 
     mark_seen(eq)
-    return JsonResponse({"ok": True})
+
+    readings_map = {}
+    if isinstance(data.get("readings"), dict):
+        readings_map.update(data["readings"])
+    for k in ("temperature", "humidity", "pressure", "vibration", "energy", "value"):
+        if k in data:
+            readings_map[k] = data[k]
+
+    created_alerts = _evaluate_readings_and_create_alerts(eq, readings_map)
+    return JsonResponse({
+        "ok": True,
+        "alerts_created": len(created_alerts),
+    })
+
 
 @login_required
 def ai_assistant(request):
