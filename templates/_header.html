@@ -49,6 +49,21 @@
             <i class="ti ti-user" aria-hidden="true"></i>
             الملف الشخصي
           </a>
+
+          {% if can_manage_complaints %}
+          <a href="{% url 'complaints:manager_list' %}" class="dash-menu-item">
+            <i class="ti ti-settings-automation" aria-hidden="true"></i>
+            إدارة طلبات الصيانة
+          </a>
+          {% endif %}
+
+          {% if is_platform_owner %}
+          <a href="{% url 'home:super_admin' %}" class="dash-menu-item">
+            <i class="ti ti-shield-check" aria-hidden="true"></i>
+            لوحة السوبر أدمن
+          </a>
+          {% endif %}
+
           <form method="post" action="{% url 'accounts:logout' %}">
             {% csrf_token %}
             <button type="submit" class="dash-menu-item dash-menu-danger">
@@ -74,5 +89,38 @@
 
   </div>
 </header>
-{% if user.is_authenticated %}<script src="{% static 'home/dashboard.js' %}"></script>{% endif %}
+{% if user.is_authenticated %}
+<script>
+(function () {
+  // قائمة المستخدم: مستقلة عن dashboard.js عشان تشتغل بكل الصفحات حتى لو انحمّل الملف أكثر من مرة
+  if (window.__hdrMenuBound) return;
+  var btn = document.getElementById('user-menu-btn');
+  var menu = document.getElementById('user-menu');
+  if (!btn || !menu) return;
+  window.__hdrMenuBound = true;
+
+  function setOpen(open) {
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  document.addEventListener('click', function (e) {
+    if (btn.contains(e.target)) {
+      e.stopPropagation();
+      setOpen(menu.hidden);
+    } else if (!menu.hidden && !menu.contains(e.target)) {
+      setOpen(false);
+    }
+  }, true);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !menu.hidden) {
+      setOpen(false);
+      btn.focus();
+    }
+  });
+})();
+</script>
+{% endif %}
 {% endwith %}
+{% include "_breadcrumb.html" %}

@@ -251,5 +251,39 @@
     }
 }
 
+/* يمنع أي مكتبة خارجية (مثل Bootstrap) من تغيير خط الهيدر أو وضع خط تحت الروابط */
 .dash-topbar { font-family: var(--font-main); }
-.dash-topbar a, .dash-topbar a:hover { text-decoration: none; }
+.dash-topbar a,
+.dash-topbar a:hover { text-decoration: none; }
+
+/* ===== مسار التنقل ===== */
+.site-crumbs-wrap {
+    padding-top: 20px;
+}
+
+.site-crumbs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--color-muted);
+}
+
+.site-crumbs a {
+    color: var(--color-primary);
+    text-decoration: none;
+}
+
+.site-crumbs a:hover {
+    text-decoration: underline;
+}
+
+.site-crumbs i {
+    font-size: 16px;
+}
+
+.site-crumbs span {
+    color: var(--color-dark);
+    font-weight: 600;
+}
