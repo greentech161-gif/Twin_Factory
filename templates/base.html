@@ -13,66 +13,14 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'css/header.css' %}">
     {% block extra_css %}{% endblock %}
 </head>
 
 <body class="{% block body_class %}{% endblock %}">
 
     {% block header %}
-    <header class="site-header">
-        <div class="container header-inner">
-
-            <a class="brand" href="{% url 'home:landing' %}">
-                <img src="{% static 'img/logo.png' %}" alt="FactoryTwin Ksa" class="brand-logo-img">
-                FactoryTwin Ksa
-            </a>
-
-            <button class="nav-toggle" type="button" aria-label="القائمة" aria-expanded="false"
-                aria-controls="main-nav">
-                <i class="ti ti-menu-2" aria-hidden="true"></i>
-            </button>
-
-            <nav id="main-nav" class="nav">
-                {% if user.is_authenticated %}
-                <ul class="nav-links">
-                    <li><a href="{% url 'home:landing' %}">الرئيسية</a></li>
-                    {% if not is_platform_owner %}
-                    <li><a href="{% url 'home:dashboard' %}">الداشبورد</a></li>
-                    <li><a href="{% url 'home:equipment_list' %}">المعدات</a></li>
-                    <li><a href="{% url 'home:alerts' %}">التنبيهات</a></li>
-                    {% endif %}
-                    {% if can_submit_complaint %}
-                    <li><a href="{% url 'complaints:submit' %}">رفع بلاغ</a></li>
-                    <li><a href="{% url 'complaints:my_complaints' %}">بلاغاتي</a></li>
-                    {% endif %}
-                    {% if can_manage_complaints %}
-                    <li><a href="{% url 'complaints:manager_list' %}">إدارة البلاغات</a></li>
-                    {% endif %}
-                    {% if is_platform_owner %}
-                    <li><a href="{% url 'home:super_admin' %}">لوحة السوبر أدمن</a></li>
-                    {% endif %}
-                </ul>
-                <div class="nav-actions">
-                    <a href="{% url 'accounts:profile' %}" class="btn btn-outline btn-sm">الملف الشخصي</a>
-                    <form method="post" action="{% url 'accounts:logout' %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-outline btn-sm">تسجيل الخروج</button>
-                    </form>
-                </div>
-                {% else %}
-                <ul class="nav-links">
-                    <li><a href="{% url 'home:landing' %}#features">المميزات</a></li>
-                    <li><a href="{% url 'home:landing' %}#how">كيف يعمل</a></li>
-                    <li><a href="{% url 'home:services' %}">الخدمات</a></li>
-                </ul>
-                <div class="nav-actions">
-                    <a href="{% url 'accounts:login' %}" class="btn btn-outline btn-sm">تسجيل الدخول</a>
-                    <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-sm">ابدأ الآن</a>
-                </div>
-                {% endif %}
-            </nav>
-        </div>
-    </header>
+    {% include "_header.html" %}
     {% endblock %}
 
     <main class="site-main">

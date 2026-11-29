@@ -2,6 +2,8 @@
     const btn = document.getElementById('user-menu-btn');
     const menu = document.getElementById('user-menu');
     if (!btn || !menu) return;
+    if (window.__userMenuBound) return;
+    window.__userMenuBound = true;
 
     function setOpen(open) {
         menu.hidden = !open;

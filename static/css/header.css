@@ -1,0 +1,255 @@
+/* هيدر موحد لكل الصفحات */
+.dash-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.dash-topbar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--header-height);
+}
+.dash-start {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.dash-sep {
+    width: 1px;
+    height: 28px;
+    background: var(--color-border);
+}
+
+@media (max-width: 576px) {
+    .brand-name {
+        display: none;
+    }
+
+    .dash-sep {
+        display: none;
+    }
+
+    .dash-start {
+        gap: 8px;
+    }
+}
+
+.dash-user {
+    position: relative;
+}
+
+.dash-user-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--color-dark);
+    cursor: pointer;
+}
+
+.dash-user-btn:hover {
+    background: var(--color-bg);
+}
+
+.dash-user-btn .ti-chevron-down {
+    font-size: 16px;
+    color: var(--color-muted);
+    transition: transform .15s;
+}
+
+.dash-user-btn[aria-expanded="true"] .ti-chevron-down {
+    transform: rotate(180deg);
+}
+
+.dash-avatar {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: var(--color-on-dark);
+    background: var(--color-primary);
+    border-radius: 50%;
+}
+
+/* ===== قائمة المستخدم ===== */
+.dash-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    inset-inline-start: 0;
+    z-index: 60;
+    min-width: 200px;
+    padding: 6px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+}
+
+.dash-menu[hidden] {
+    display: none;
+}
+
+.dash-menu form {
+    margin: 4px 0 0;
+    padding-top: 4px;
+    border-top: 1px solid var(--color-border);
+}
+
+.dash-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 14px;
+    text-align: start;
+    color: var(--color-text);
+    cursor: pointer;
+}
+
+.dash-menu-item:hover {
+    background: var(--color-bg);
+}
+
+.dash-menu-item i {
+    font-size: 18px;
+    color: var(--color-muted);
+}
+
+.dash-menu-danger,
+.dash-menu-danger i {
+    color: var(--color-danger);
+}
+
+/* ===== الجرس ===== */
+.dash-bell {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    font-size: 14px;
+    color: var(--color-dark);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    transition: border-color .15s, color .15s;
+}
+
+.dash-bell i {
+    font-size: 18px;
+}
+
+.dash-bell:hover {
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+}
+
+.dash-badge {
+    position: absolute;
+    top: -8px;
+    inset-inline-end: -8px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--color-danger);
+    border-radius: var(--radius-pill);
+}
+
+/* ===== الهيدر الموحد ===== */
+.dash-nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.dash-nav a {
+    padding: 8px 12px;
+    font-size: 14px;
+    color: var(--color-muted);
+    border-radius: var(--radius-sm);
+    transition: color .15s, background .15s;
+}
+
+.dash-nav a:hover {
+    color: var(--color-primary);
+    background: var(--color-bg);
+}
+
+.dash-nav a.is-active {
+    color: var(--color-primary);
+    font-weight: 700;
+    background: var(--color-primary-light);
+}
+
+.dash-end {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.dash-end .dash-menu {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+}
+
+@media (max-width: 768px) {
+    .dash-topbar-inner {
+        flex-wrap: wrap;
+        padding-block: 8px;
+    }
+
+    .dash-start {
+        flex-wrap: wrap;
+    }
+
+    .dash-nav {
+        order: 3;
+        width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+    }
+}
+
+@media (max-width: 576px) {
+    .dash-bell-text {
+        display: none;
+    }
+
+    .dash-bell {
+        padding: 8px 10px;
+    }
+
+    .dash-user-name {
+        max-width: 120px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.dash-topbar { font-family: var(--font-main); }
+.dash-topbar a, .dash-topbar a:hover { text-decoration: none; }
