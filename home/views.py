@@ -371,6 +371,7 @@ def equipment_list(request):
             "equipment_count": equipments.count(),
             "production_lines": production_lines,
             "can_add_assets": can_add_factory_assets(request.user),
+            "factories":factories
         },
     )
 
@@ -382,8 +383,12 @@ def services_list(request):
 
 def user_equipments(user):
     qs = Equipment.objects.select_related("production_line__factory")
-    return qs if is_platform_owner(user) else qs.filter(production_line__factory__in=_accessible_factories(user)).distinct()
-
+    if is_platform_owner(user): 
+         return qs
+    factories = _accessible_factories(user)
+    return qs.filter(
+        Q(production_line__factory__in=factories) | Q(production_line__isnull=True)
+    ).distinct()
 
 @login_required
 def realtime_data(request):
@@ -498,3 +503,134 @@ def add_factory(request):
 @platform_owner_required
 def super_admin(request):
     return render(request, "home/super_admin.html")
+
+# edit factory , or line , or equipment
+@manager_or_owner_required
+def edit_factory(request, pk):
+    factory = get_object_or_404(_accessible_factories(request.user), pk=pk)
+    if request.method == "POST":
+        factory_name = (request.POST.get("factory_name") or "").strip()
+        factory_location = (request.POST.get("factory_location") or "").strip()
+
+        if not factory_name:
+            messages.error(request, "اسم المصنع مطلوب.")
+            return redirect("home:edit_factory", pk=factory.pk)
+
+        factory.name = factory_name
+        factory.location = factory_location or None
+        factory.save()
+        messages.success(request, "تم تحديث بيانات المصنع بنجاح.")
+        return redirect("home:equipment_list")
+
+    return render(request, "home/edit/edit_factory.html", {"factory": factory})
+
+
+@manager_or_owner_required
+def edit_line(request, pk):
+    factories = _accessible_factories(request.user)
+    line = get_object_or_404(ProductionLine, pk=pk, factory__in=factories)
+
+    if request.method == "POST":
+        line_name = (request.POST.get("line_name") or "").strip()
+        line_location = (request.POST.get("line_location") or "").strip()
+        factory_id = request.POST.get("factory_id")
+
+        if not line_name:
+            messages.error(request, "اسم خط الإنتاج مطلوب.")
+            return redirect("home:edit_line", pk=line.pk)
+
+        selected_factory = factories.filter(id=factory_id).first() or line.factory
+        line.name = line_name
+        line.location = line_location or None
+        line.factory = selected_factory
+        line.save()
+        messages.success(request, "تم تحديث بيانات خط الإنتاج بنجاح.")
+        return redirect("home:equipment_list")
+
+    return render(
+        request,
+        "home/edit/edit_line.html",
+        {
+            "line": line,
+            "factories": factories,
+        },
+    )
+
+
+@manager_or_owner_required
+def edit_equipment(request, pk):
+    allowed_equipments = user_equipments(request.user)
+    equipment = get_object_or_404(allowed_equipments, pk=pk)
+    lines = ProductionLine.objects.filter(factory__in=_accessible_factories(request.user))
+
+    if request.method == "POST":
+        eq_name = (request.POST.get("eq_name") or "").strip()
+        eq_code = (request.POST.get("eq_code") or "").strip()
+        eq_type = (request.POST.get("eq_type") or "").strip()
+        eq_line_id = request.POST.get("eq_line")
+        eq_location = (request.POST.get("eq_location") or "").strip()
+        eq_power = request.POST.get("eq_power")
+        eq_date = request.POST.get("eq_date")
+        dev_id = (request.POST.get("device_id") or "").strip()
+        dev_method = request.POST.get("device_method")
+        dev_address = (request.POST.get("device_address") or "").strip()
+
+        if not eq_name:
+            messages.error(request, "اسم المعدة مطلوب.")
+            return redirect("home:edit_equipment", pk=equipment.pk)
+
+        production_line = lines.filter(id=eq_line_id).first() if eq_line_id else None
+
+        equipment.name = eq_name
+        equipment.code = eq_code or None
+        equipment.equipment_type = eq_type or None
+        equipment.production_line = production_line
+        equipment.location = eq_location or None
+        equipment.power_kw = _to_float(eq_power) if eq_power else None
+        equipment.installation_date = eq_date if eq_date else None
+        equipment.device_id = dev_id or None
+        equipment.device_method = dev_method or None
+        equipment.device_address = dev_address if dev_method and dev_method != "manual" else None
+        equipment.save()
+
+        messages.success(request, "تم تحديث بيانات المعدة بنجاح.")
+        return redirect("home:equipment_list")
+
+    return render(
+        request,
+        "home/edit/edit_equipment.html",
+        {
+            "equipment": equipment,
+            "lines": lines,
+        },
+    )
+
+@manager_or_owner_required
+@require_POST
+def delete_factory(request, pk):
+    factory = get_object_or_404(_accessible_factories(request.user), pk=pk)
+    factory.delete()
+    messages.success(request, "تم حذف المصنع بنجاح.")
+
+    if not _accessible_factories(request.user).exists():
+        return redirect("home:add_factory")
+
+    return redirect("home:equipment_list")
+
+@manager_or_owner_required
+@require_POST
+def delete_line(request, pk):
+    factories = _accessible_factories(request.user)
+    line = get_object_or_404(ProductionLine, pk=pk, factory__in=factories)
+    line.delete()
+    messages.success(request, "تم حذف خط الإنتاج بنجاح.")
+    return redirect("home:equipment_list")
+
+
+@manager_or_owner_required
+@require_POST
+def delete_equipment(request, pk):
+    equipment = get_object_or_404(user_equipments(request.user), pk=pk)
+    equipment.delete()
+    messages.success(request, "تم حذف المعدة بنجاح.")
+    return redirect("home:equipment_list")

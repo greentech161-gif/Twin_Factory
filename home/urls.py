@@ -18,6 +18,12 @@ urlpatterns = [
    path('realtime_data/', views.realtime_data, name='realtime_data'),
    path('realtime_data/api/status/', views.realtime_status_api, name='realtime_status_api'),
    path('api/readings/', views.ingest_readings, name='ingest_readings'),
+   path('factory/<int:pk>/edit/', views.edit_factory, name='edit_factory'),
+   path('lines/<int:pk>/edit/', views.edit_line, name='edit_line'),
+   path('equipment/<int:pk>/edit/', views.edit_equipment, name='edit_equipment'),
+   path('factory/<int:pk>/delete/', views.delete_factory, name='delete_factory'),
+   path('lines/<int:pk>/delete/', views.delete_line, name='delete_line'),
+   path('equipment/<int:pk>/delete/', views.delete_equipment, name='delete_equipment'),
    
    # التنبيهات
    path('alerts/', alerts_views.alerts_page, name='alerts'),

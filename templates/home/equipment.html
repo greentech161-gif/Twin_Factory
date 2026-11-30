@@ -19,8 +19,53 @@
         <i class="ti ti-chevron-left"></i>
         <span>المعدات</span>
     </nav>
-    <section class="production-lines-section">
 
+    {% if factories %}
+    <section class="production-lines-section">
+        <div class="section-header">
+            <div>
+                <h2>المصانع</h2>
+                <p>إدارة بيانات المصانع المرتبطة بحسابك</p>
+            </div>
+            {% if can_add_assets %}
+            <a href="{% url 'home:add_factory' %}" class="btn btn-primary">
+                <i class="ti ti-plus"></i>
+                إضافة مصنع
+            </a>
+            {% endif %}
+        </div>
+        <div class="production-lines-grid">
+            {% for factory in factories %}
+            <div class="production-line-card">
+                <div class="line-card-info">
+                    <h3>{{ factory.name }}</h3>
+                    <p>
+                        <i class="fas fa-location-dot"></i>
+                        {{ factory.location|default:"لم يتم تحديد الموقع" }}
+                    </p>
+                </div>
+                {% if can_add_assets %}
+                <div class="line-card-footer">
+                    <a href="{% url 'home:edit_factory' factory.pk %}" class="btn btn-outline btn-sm">
+                        <i class="ti ti-edit"></i> تعديل المصنع
+                    </a>
+                    <form method="post" action="{% url 'home:delete_factory' factory.pk %}"
+                        class="js-delete-factory-form" data-factories-count="{{ factories|length }}"
+                        data-factory-name="{{ factory.name }}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline btn-sm">
+                            <i class="ti ti-trash"></i> حذف
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="production-lines-section">
         <div class="section-header">
             <div>
                 <h2>خطوط الإنتاج</h2>
@@ -66,6 +111,18 @@
                         <strong>{{ line.equipment_count }}</strong>
                         <span>المعدات المرتبطة</span>
                     </div>
+                    {% if can_add_assets %}
+                    <a href="{% url 'home:edit_line' line.pk %}" class="btn btn-outline btn-sm">
+                        <i class="ti ti-edit"></i> تعديل
+                    </a>
+                    <form method="post" action="{% url 'home:delete_line' line.pk %}"
+                        onsubmit="return confirm('هل أنتِ متأكدة من حذف خط الإنتاج هذا؟');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline btn-sm">
+                            <i class="ti ti-trash"></i> حذف
+                        </button>
+                    </form>
+                    {% endif %}
                 </div>
 
             </div>
@@ -231,7 +288,18 @@
                         تاريخ الإضافة:
                         {{ equipment.created_at|date:"Y/m/d" }}
                     </span>
-
+                    {% if can_add_assets %}
+                    <a href="{% url 'home:edit_equipment' equipment.pk %}" class="btn btn-outline btn-sm">
+                        <i class="ti ti-edit"></i> تعديل
+                    </a>
+                    <form method="post" action="{% url 'home:delete_equipment' equipment.pk %}"
+                        onsubmit="return confirm('هل أنتِ متأكدة من حذف هذه المعدة؟');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline btn-sm">
+                            <i class="ti ti-trash"></i> حذف
+                        </button>
+                    </form>
+                    {% endif %}
                     <a href="{% url 'home:equipment_report' equipment.pk %}"
                         class="btn btn-outline btn-sm equipment-report-btn">
                         <i class="ti ti-file-download"></i>
@@ -279,4 +347,42 @@
 
 {% block extra_js %}
 <script src="{% static 'home/dashboard.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const forms = document.querySelectorAll('.js-delete-factory-form');
+
+        forms.forEach(function (form) {
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+
+                const count = parseInt(form.dataset.factoriesCount || '0', 10);
+                const factoryName = form.dataset.factoryName || 'هذا المصنع';
+
+                let htmlMessage = `سيتم حذف المصنع <strong>"${factoryName}"</strong> نهائياً.`;
+                if (count <= 1) {
+                    htmlMessage += `<br><br><span style="color:#b91c1c; font-weight:600;">
+                    تنبيه: هذا هو المصنع الوحيد المرتبط بحسابك؛ بعد حذفه سيتم توجيهك إلى صفحة إضافة مصنع جديد.
+                </span>`;
+                }
+
+                Swal.fire({
+                    title: 'تأكيد حذف المصنع',
+                    html: htmlMessage,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'نعم، احذف',
+                    cancelButtonText: 'إلغاء',
+                    confirmButtonColor: '#dc2626',
+                    cancelButtonColor: '#6b7280',
+                    reverseButtons: true
+                }).then(function (result) {
+                    if (result.isConfirmed) {
+                        form.submit();
+                    }
+                });
+            });
+        });
+    });
+</script>
 {% endblock %}

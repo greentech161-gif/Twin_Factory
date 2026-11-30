@@ -7,8 +7,6 @@
 <link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
 {% endblock %}
 
-
-{# ===== المحتوى ===== #}
 {% block content %}
 <div class="container dash-main">
 
@@ -16,6 +14,16 @@
   <section class="dash-section">
     <h2 class="dash-title">إعداد المصنع</h2>
     <div class="dash-setup">
+      
+      <div class="card dash-setup-card">
+        <div>
+          <h3>مصنع</h3>
+          <p>إضافة مصنع جديد لإدارة خطوطه ومعداته</p>
+        </div>
+        <a href="{% url 'home:add_factory' %}" class="btn btn-primary btn-sm">
+          <i class="ti ti-plus" aria-hidden="true"></i> إضافة
+        </a>
+      </div>
 
       <div class="card dash-setup-card">
         <div>

@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}تعديل بيانات المصنع{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'home/forms.css' %}">
+<link rel="stylesheet" href="{% static 'home/line.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container frm-page">
+    <div class="line-wrap">
+
+        <nav class="frm-crumbs" aria-label="مسار التنقل">
+            <a href="{% url 'home:dashboard' %}">الرئيسية</a>
+            <i class="ti ti-chevron-left" aria-hidden="true"></i>
+            <a href="{% url 'home:equipment_list' %}">المعدات</a>
+            <i class="ti ti-chevron-left" aria-hidden="true"></i>
+            <span>تعديل المصنع</span>
+        </nav>
+
+        <h1 class="line-title">تعديل بيانات المصنع</h1>
+
+        {% if messages %}
+        {% for message in messages %}
+        <p class="frm-error" role="alert">{{ message }}</p>
+        {% endfor %}
+        {% endif %}
+
+        <form method="post" id="edit-factory-form">
+            {% csrf_token %}
+            <section class="card frm-card">
+                <div class="frm-grid line-one-col">
+
+                    <div class="frm-field">
+                        <label for="factory-name">اسم المصنع <span class="frm-req">*</span></label>
+                        <input type="text" id="factory-name" name="factory_name"
+                               value="{{ factory.name }}" required>
+                    </div>
+
+                    <div class="frm-field">
+                        <label for="factory-location">موقع المصنع / المدينة</label>
+                        <input type="text" id="factory-location" name="factory_location"
+                               value="{{ factory.location|default:'' }}">
+                    </div>
+
+                </div>
+
+                <div class="line-actions" style="margin-top: 20px;">
+                    <button type="submit" class="btn btn-primary">حفظ التعديلات</button>
+                    <a href="{% url 'home:equipment_list' %}" class="btn btn-outline">إلغاء</a>
+                </div>
+            </section>
+        </form>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'home/dashboard.js' %}"></script>
+{% endblock %}

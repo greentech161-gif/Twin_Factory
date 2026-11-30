@@ -58,18 +58,24 @@ def super_admin(request):
         lines = []
         equipment_count = 0
         critical = 0
+        high_critical_alerts_count = 0
         for line in f.lines.all():
             equipments = []
             for eq in line.equipments.all():
                 equipment_count += 1
-                active = [a for a in eq.alerts.all() if not a.is_resolved]
+                active = [a for a in eq.alerts.all() if not a.is_resolved and not a.is_hidden]
                 critical += sum(1 for a in active if a.severity == "critical")
+                high_critical_alerts_count += sum(
+                    1 for a in active if a.severity in ("high", "critical")
+                )
                 equipments.append({
                     "name": eq.name,
                     "code": eq.code,
                     "active_alerts": active,
                 })
             lines.append({"name": line.name, "equipments": equipments})
+            
+        is_unstable = high_critical_alerts_count > 0
         factories.append({
             "id": f.id,
             "name": f.name,
@@ -79,6 +85,13 @@ def super_admin(request):
             "lines_count": len(lines),
             "equipment_count": equipment_count,
             "critical_alerts": critical,
+            "high_critical_alerts_count": high_critical_alerts_count,
+            "is_unstable": is_unstable,
+            "factory_status_text": (
+                f"غير مستقر · توجد تنبيهات ({high_critical_alerts_count})"
+                if is_unstable
+                else "مستقر"
+            ),
         })
 
     context = {
