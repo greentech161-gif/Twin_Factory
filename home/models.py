@@ -47,6 +47,8 @@ class Equipment(models.Model):
     device_address = models.CharField(max_length=255, blank=True, null=True, verbose_name="العنوان (IP/Topic)")
     last_seen = models.DateTimeField(blank=True, null=True, verbose_name="آخر وقت اتصال")
     is_online = models.BooleanField(default=False, verbose_name="حالة الاتصال (نشط/منقطع)")
+    last_readings = models.JSONField(default=dict, blank=True, verbose_name="آخر القراءات")
+    last_reading_at = models.DateTimeField(blank=True, null=True, verbose_name="وقت آخر قراءة")
 
     class Meta:
         verbose_name = "معدة"

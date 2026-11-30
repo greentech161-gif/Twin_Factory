@@ -68,10 +68,15 @@ def super_admin(request):
                 high_critical_alerts_count += sum(
                     1 for a in active if a.severity in ("high", "critical")
                 )
+                readings = eq.last_readings or {}
                 equipments.append({
                     "name": eq.name,
                     "code": eq.code,
                     "active_alerts": active,
+                    "temperature": readings.get("temperature"),
+                    "humidity": readings.get("humidity"),
+                    "pressure": readings.get("pressure"),
+                    "last_reading_at": eq.last_reading_at,
                 })
             lines.append({"name": line.name, "equipments": equipments})
             
