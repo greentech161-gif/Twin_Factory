@@ -74,3 +74,55 @@ class WorkerComplaintsTests(FactoryFixtureMixin, TestCase):
     def test_worker_cannot_open_manager_pages(self):
         self.client.force_login(self.worker_a)
         self.assertEqual(self.client.get(reverse("complaints:manager_list")).status_code, 403)
+
+
+class OwnerComplaintsPermissionTests(TestCase):
+    """مالك المنصة يراجع بلاغات كل الشركات ولا يرفع بلاغات."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        self.owner = get_user_model().objects.create_superuser(
+            "owner_t", "owner_t@example.com", "pass12345!x"
+        )
+        self.client.force_login(self.owner)
+
+    def test_owner_cannot_submit_complaint(self):
+        self.assertEqual(self.client.get(reverse("complaints:submit")).status_code, 403)
+
+    def test_owner_can_open_manager_list(self):
+        self.assertEqual(self.client.get(reverse("complaints:manager_list")).status_code, 200)
+
+    def test_owner_header_has_no_submit_links(self):
+        r = self.client.get(reverse("complaints:manager_list"))
+        self.assertNotContains(r, 'href="%s"' % reverse("complaints:submit"))
+        self.assertNotContains(r, 'href="%s"' % reverse("complaints:my_complaints"))
+
+
+class ManagerComplaintsIsolationTests(TestCase):
+    """مدير المصنع ما يشوف بلاغات مصنع ثاني (حتى لو ما عنده بلاغات)."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        from accounts.models import Profile
+
+        user_model = get_user_model()
+        self.worker = user_model.objects.create_user("iso_worker", password="pass12345!x")
+        self.manager = user_model.objects.create_user("iso_manager", password="pass12345!x")
+        Profile.objects.update_or_create(
+            user=self.manager, defaults={"role": Profile.Role.FACTORY_MANAGER}
+        )
+        self.other = Complaint.objects.create(
+            user=self.worker, title="other-factory", description="d"
+        )
+        self.client.force_login(self.manager)
+
+    def test_manager_without_factory_sees_no_complaints(self):
+        r = self.client.get(reverse("complaints:manager_list"))
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(list(r.context["complaints"]), [])
+
+    def test_manager_cannot_open_other_factory_complaint(self):
+        r = self.client.get(reverse("complaints:manager_detail", args=[self.other.pk]))
+        self.assertEqual(r.status_code, 404)

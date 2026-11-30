@@ -65,10 +65,7 @@ def _manager_complaints_queryset(user):
     q = Q(equipment__production_line__factory__user=user)
     if assigned_factory_id:
         q |= Q(equipment__production_line__factory_id=assigned_factory_id)
-    qs = Complaint.objects.filter(q).distinct()
-    if not qs.exists():
-        return Complaint.objects.all()
-    return qs
+    return Complaint.objects.filter(q).distinct()
 
 
 @complaint_submitter_required
