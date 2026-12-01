@@ -1,5 +1,5 @@
 from urllib.parse import quote
-
+from home.access import accessible_factories
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
@@ -22,15 +22,23 @@ def _build_complaint_mailto(complaint: Complaint) -> str:
     """بناء رابط بريد إلكتروني إلى G-Tech يحتوي على تفاصيل طلب الصيانة."""
     equipment_name = str(complaint.equipment) if complaint.equipment else "غير محددة"
 
-    line_info = ""
-    if complaint.equipment and getattr(complaint.equipment, "production_line", None):
-        line = complaint.equipment.production_line
-        factory_name = getattr(getattr(line, "factory", None), "name", "")
-        line_info = (
-            f"\nخط الإنتاج / المصنع: {line.name} - {factory_name}"
-            if factory_name
-            else f"\nخط الإنتاج: {line.name}"
+    factory_name = ""
+    line_name = ""
+    if complaint.equipment:
+        eq = complaint.equipment
+        if getattr(eq, "production_line", None):
+            line_name = eq.production_line.name
+        factory_obj = getattr(eq, "factory", None) or getattr(
+            getattr(eq, "production_line", None), "factory", None
         )
+        factory_name = getattr(factory_obj, "name", "")
+
+    location_parts = []
+    if line_name:
+        location_parts.append(f"خط الإنتاج: {line_name}")
+    if factory_name:
+        location_parts.append(f"المصنع: {factory_name}")
+    line_info = f"\n{' | '.join(location_parts)}" if location_parts else ""
 
     reporter_name = complaint.user.get_full_name() or complaint.user.username
 
@@ -60,12 +68,10 @@ def _manager_complaints_queryset(user):
     """جلب الشكاوي حسب الصلاحية: كل المصانع لمالك التطبيق، أو مصانع المدير."""
     if is_platform_owner(user):
         return Complaint.objects.all()
-    profile = getattr(user, "profile", None)
-    assigned_factory_id = getattr(profile, "factory_id", None)
-    q = Q(equipment__production_line__factory__user=user)
-    if assigned_factory_id:
-        q |= Q(equipment__production_line__factory_id=assigned_factory_id)
-    return Complaint.objects.filter(q).distinct()
+    factories = accessible_factories(user)
+    return Complaint.objects.filter(
+        Q(equipment__factory__in=factories) | Q(equipment__production_line__factory__in=factories)
+    ).distinct()
 
 
 @complaint_submitter_required

@@ -20,6 +20,11 @@ def accessible_factories(user):
 
 
 def accessible_equipment(user):
+    if not user or not user.is_authenticated:
+        return Equipment.objects.none()
     if is_platform_owner(user):
         return Equipment.objects.all()
-    return Equipment.objects.filter(production_line__factory__in=accessible_factories(user))
+    factories = accessible_factories(user)
+    return Equipment.objects.filter(
+        Q(factory__in=factories) | Q(production_line__factory__in=factories)
+    ).distinct()

@@ -39,6 +39,12 @@ class Equipment(models.Model):
     location = models.CharField(max_length=255, blank=True, null=True, verbose_name="الموقع داخل المصنع")
     power_kw = models.FloatField(blank=True, null=True, verbose_name="القدرة (kW)")
     installation_date = models.DateField(blank=True, null=True, verbose_name="تاريخ التركيب")
+    factory = models.ForeignKey(
+    Factory,
+    on_delete=models.CASCADE,
+    related_name='equipments',
+    verbose_name="المصنع",
+)
     production_line = models.ForeignKey(ProductionLine, on_delete=models.SET_NULL, null=True, blank=True, related_name='equipments', verbose_name="خط الإنتاج")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

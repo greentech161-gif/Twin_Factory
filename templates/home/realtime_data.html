@@ -49,8 +49,10 @@
                 <label for="equipment-select" class="form-label text-muted small mb-1">المعدة (Sensor Source)</label>
                 <select id="equipment-select" class="form-select form-select-sm border-secondary-subtle">
                     {% for eq in equipments %}
-                    <option value="{{ eq.id }}" data-line="{{ eq.production_line_id }}">{{ eq.name }}{% if eq.code %}
-                        ({{ eq.code }}){% endif %}</option>
+                    <option value="{{ eq.id }}" data-line="{{ eq.production_line_id|default:'' }}"
+                        data-factory="{{ eq.production_line.factory_id|default:eq.factory_id }}">
+                        {{ eq.name }}{% if eq.code %} ({{ eq.code }}){% endif %}
+                    </option>
                     {% endfor %}
                 </select>
             </div>
@@ -105,7 +107,8 @@
 
     </div>
 
-    <section class="sa-card rt-predict mb-4" id="predict-card" data-level="{{ prediction.risk_level }}" aria-labelledby="predict-title">
+    <section class="sa-card rt-predict mb-4" id="predict-card" data-level="{{ prediction.risk_level }}"
+        aria-labelledby="predict-title">
         <header class="rt-card-head">
             <h2 class="rt-card-title" id="predict-title">
                 <i class="ti ti-heartbeat" aria-hidden="true"></i> توقع الأعطال
@@ -142,7 +145,8 @@
                 <ul class="rt-factor-list">
                     {% for f in prediction.factors %}
                     <li>
-                        <div class="rt-factor-row"><span>{{ f.label }}</span><span dir="ltr">{{ f.percent }}%</span></div>
+                        <div class="rt-factor-row"><span>{{ f.label }}</span><span dir="ltr">{{ f.percent }}%</span>
+                        </div>
                         <div class="rt-bar"><span style="--w: {{ f.percent }}%"></span></div>
                     </li>
                     {% endfor %}
@@ -296,8 +300,29 @@
             }
         }
 
+        function fillEquipments() {
+            e.innerHTML = '';
+            var selectedFactory = f.value;
+            var selectedLine = l.value;
+
+            var list = allEq.filter(function (o) {
+                var sameFactory = o.dataset.factory === selectedFactory;
+                if (!sameFactory) return false;
+                if (!selectedLine) return true;
+                return o.dataset.line === selectedLine || o.dataset.line === '';
+            });
+
+            list.forEach(function (o) { e.appendChild(o); });
+            if (!list.length) {
+                var empty = document.createElement('option');
+                empty.value = '';
+                empty.textContent = 'لا يوجد';
+                e.appendChild(empty);
+            }
+        }
+
         function onLine() {
-            fill(e, allEq, 'line', l.value);
+            fillEquipments();
             e.dispatchEvent(new Event('change'));
         }
 

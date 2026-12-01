@@ -14,8 +14,8 @@ class ProductionLineAdmin(admin.ModelAdmin):
 
 @admin.register(Equipment)
 class EquipmentAdmin(admin.ModelAdmin):
-    list_display = ('name', 'code', 'production_line', 'power_kw')
-    list_filter = ('production_line__factory', 'equipment_type')
+    list_display = ('name', 'code','factory', 'production_line', 'power_kw')
+    list_filter = ('factory', 'production_line__factory', 'equipment_type')
     search_fields = ('name', 'code')
 
 @admin.register(Sensor)

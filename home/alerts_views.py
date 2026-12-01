@@ -2,11 +2,10 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_GET, require_POST
-
 from accounts.permissions import is_platform_owner
 from audit.services import log_action
-
 from .access import accessible_factories
+from django.db.models import Q
 from .models import Alert
 
 
@@ -15,7 +14,10 @@ def user_alerts(user):
     qs = Alert.objects.filter(is_hidden=False).order_by("-created_at")
     if is_platform_owner(user):
         return qs
-    return qs.filter(source__production_line__factory__in=accessible_factories(user))
+    factories = accessible_factories(user)
+    return qs.filter(
+        Q(source__factory__in=factories) | Q(source__production_line__factory__in=factories)
+    ).distinct()
 
 
 def unread_count(user):

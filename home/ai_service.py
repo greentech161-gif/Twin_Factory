@@ -1,5 +1,6 @@
 import os
 import time
+from django.db.models import Q
 from dotenv import load_dotenv
 from google import genai
 from google.genai import errors
@@ -8,23 +9,22 @@ from .models import Factory, ProductionLine, Equipment, Sensor, Alert
 
 load_dotenv(override=True)
 
-
 def build_user_context(user):
     if not user or not user.is_authenticated:
         return "لا توجد بيانات مستخدم متاحة."
 
     factories = Factory.objects.filter(user=user)
-    lines = ProductionLine.objects.filter(factory__user=user).select_related("factory")
+    lines = ProductionLine.objects.filter(factory__in=factories).select_related("factory")
     equipments = Equipment.objects.filter(
-        production_line__factory__user=user
-    ).select_related("production_line", "production_line__factory")
+        Q(factory__in=factories) | Q(production_line__factory__in=factories)
+    ).select_related("factory", "production_line", "production_line__factory").distinct()
     sensors = Sensor.objects.filter(
-        equipment__production_line__factory__user=user
+        equipment__in=equipments
     ).select_related("equipment")
     alerts = Alert.objects.filter(
-        source__production_line__factory__user=user,
+        Q(source__factory__in=factories) | Q(source__production_line__factory__in=factories),
         is_hidden=False,
-    ).select_related("source").order_by("-created_at")[:15]
+    ).select_related("source").distinct().order_by("-created_at")
 
     factories_text = "، ".join(
         f"{f.name} ({f.location or 'موقع غير محدد'})" for f in factories

@@ -1,7 +1,6 @@
 import hmac
 import json
 from datetime import timedelta
-
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -11,7 +10,6 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
-
 from accounts.permissions import (
     can_add_factory_assets,
     get_user_role,
@@ -222,7 +220,7 @@ def dashboard(request):
 
     factories = _accessible_factories(request.user)
     lines_qs = ProductionLine.objects.filter(factory__in=factories)
-    equipment_qs = Equipment.objects.filter(production_line__factory__in=factories)
+    equipment_qs = Equipment.objects.filter(factory__in=factories)
 
     context = {
         "alerts_count": unread_count(request.user),
@@ -266,7 +264,7 @@ def add_line(request):
         messages.success(request, "تم إنشاء خط الإنتاج بنجاح.")
         return redirect("home:dashboard")
 
-    free_equipment = Equipment.objects.filter(production_line__isnull=True)
+    free_equipment = Equipment.objects.filter(factory__in=factories, production_line__isnull=True)
     return render(
         request,
         "home/add_line.html",
@@ -279,7 +277,8 @@ def add_line(request):
 
 @manager_or_owner_required
 def add_equipment(request):
-    lines = ProductionLine.objects.filter(factory__in=_accessible_factories(request.user))
+    factories = _accessible_factories(request.user)
+    lines = ProductionLine.objects.filter(factory__in=factories)
     if request.method == "POST":
         eq_name = request.POST.get("eq_name")
         eq_code = request.POST.get("eq_code")
@@ -297,6 +296,11 @@ def add_equipment(request):
             return redirect("home:add_equipment")
 
         production_line = lines.filter(id=eq_line_id).first() if eq_line_id else None
+        target_factory = (
+            production_line.factory
+            if production_line and production_line.factory
+            else factories.first()
+        )
 
         new_equipment = Equipment.objects.create(
             name=eq_name,
@@ -305,6 +309,7 @@ def add_equipment(request):
             location=eq_location,
             power_kw=eq_power if eq_power else None,
             installation_date=eq_date if eq_date else None,
+            factory=target_factory,
             production_line=production_line,
             device_id=dev_id,
             device_method=dev_method,
@@ -357,8 +362,8 @@ def equipment_list(request):
     else:
         factories = _accessible_factories(request.user)
         equipments = Equipment.objects.filter(
-            Q(production_line__factory__in=factories) | Q(production_line__isnull=True)
-        ).select_related("production_line", "production_line__factory").order_by("-created_at")
+         Q(factory__in=factories) | Q(production_line__factory__in=factories)
+        ).select_related("factory", "production_line", "production_line__factory").distinct().order_by("-created_at")
         production_lines = ProductionLine.objects.filter(factory__in=factories).select_related("factory").annotate(
             equipment_count=Count("equipments")
         ).order_by("name")
@@ -382,12 +387,12 @@ def services_list(request):
 
 
 def user_equipments(user):
-    qs = Equipment.objects.select_related("production_line__factory")
-    if is_platform_owner(user): 
-         return qs
+    qs = Equipment.objects.select_related("factory", "production_line", "production_line__factory")
+    if is_platform_owner(user):
+        return qs
     factories = _accessible_factories(user)
     return qs.filter(
-        Q(production_line__factory__in=factories) | Q(production_line__isnull=True)
+        Q(factory__in=factories) | Q(production_line__factory__in=factories)
     ).distinct()
 
 @login_required
@@ -471,7 +476,7 @@ def ai_assistant(request):
         try:
             data = json.loads(request.body)
             user_message = data.get("message", "")
-            ai_response_text = ask_gemini_assistant(user_message)
+            ai_response_text = ask_gemini_assistant(user_message, user=request.user)
             return JsonResponse({"status": "success", "response": ai_response_text})
         except Exception as e:
             return JsonResponse({"status": "error", "message": str(e)}, status=500)
@@ -580,10 +585,16 @@ def edit_equipment(request, pk):
             return redirect("home:edit_equipment", pk=equipment.pk)
 
         production_line = lines.filter(id=eq_line_id).first() if eq_line_id else None
+        target_factory = (
+            production_line.factory
+            if production_line and production_line.factory
+            else equipment.factory
+        )
 
         equipment.name = eq_name
         equipment.code = eq_code or None
         equipment.equipment_type = eq_type or None
+        equipment.factory = target_factory
         equipment.production_line = production_line
         equipment.location = eq_location or None
         equipment.power_kw = _to_float(eq_power) if eq_power else None

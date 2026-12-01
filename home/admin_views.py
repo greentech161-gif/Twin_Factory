@@ -52,34 +52,57 @@ def super_admin(request):
     # ---- المصانع -> الخطوط -> المعدات -> التنبيهات النشطة ----
     factories = []
     factories_qs = Factory.objects.select_related("user").prefetch_related(
-        "lines__equipments__alerts"
+        "lines__equipments__alerts",
+        "equipments__alerts",
     )
+
+    def _prepare_equipment_card_data(eq):
+        active = [a for a in eq.alerts.all() if not a.is_resolved and not a.is_hidden]
+        critical_cnt = sum(1 for a in active if a.severity == "critical")
+        high_critical_cnt = sum(1 for a in active if a.severity in ("high", "critical"))
+        readings = eq.last_readings or {}
+        return {
+            "item": {
+                "name": eq.name,
+                "code": eq.code,
+                "active_alerts": active,
+                "temperature": readings.get("temperature"),
+                "humidity": readings.get("humidity"),
+                "pressure": readings.get("pressure"),
+                "last_reading_at": eq.last_reading_at,
+            },
+            "critical": critical_cnt,
+            "high_critical": high_critical_cnt,
+        }
+    
     for f in factories_qs:
         lines = []
         equipment_count = 0
         critical = 0
         high_critical_alerts_count = 0
+
         for line in f.lines.all():
             equipments = []
             for eq in line.equipments.all():
                 equipment_count += 1
-                active = [a for a in eq.alerts.all() if not a.is_resolved and not a.is_hidden]
-                critical += sum(1 for a in active if a.severity == "critical")
-                high_critical_alerts_count += sum(
-                    1 for a in active if a.severity in ("high", "critical")
-                )
-                readings = eq.last_readings or {}
-                equipments.append({
-                    "name": eq.name,
-                    "code": eq.code,
-                    "active_alerts": active,
-                    "temperature": readings.get("temperature"),
-                    "humidity": readings.get("humidity"),
-                    "pressure": readings.get("pressure"),
-                    "last_reading_at": eq.last_reading_at,
-                })
+                res = _prepare_equipment_card_data(eq)
+                critical += res["critical"]
+                high_critical_alerts_count += res["high_critical"]
+                equipments.append(res["item"])
             lines.append({"name": line.name, "equipments": equipments})
-            
+
+        unassigned_equipments = []
+        for eq in f.equipments.all():
+            if eq.production_line_id is None:
+                equipment_count += 1
+                res = _prepare_equipment_card_data(eq)
+                critical += res["critical"]
+                high_critical_alerts_count += res["high_critical"]
+                unassigned_equipments.append(res["item"])
+
+        if unassigned_equipments:
+            lines.append({"name": "بدون خط إنتاج", "equipments": unassigned_equipments})
+
         is_unstable = high_critical_alerts_count > 0
         factories.append({
             "id": f.id,
@@ -87,7 +110,7 @@ def super_admin(request):
             "location": f.location,
             "owner": f.user,
             "lines": lines,
-            "lines_count": len(lines),
+            "lines_count": f.lines.count(),
             "equipment_count": equipment_count,
             "critical_alerts": critical,
             "high_critical_alerts_count": high_critical_alerts_count,
