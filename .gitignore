@@ -1,0 +1,48 @@
+# Python
+.env
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[codz]
+*$py.class
+
+# البيئة الافتراضية
+venv/
+.venv/
+env/
+
+# Django
+db.sqlite3
+db.sqlite3-journal
+*.log
+media/
+staticfiles/
+
+# الأسرار والإعدادات المحلية
+.env
+.env.*
+!.env.example
+
+# التغليف
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# الاختبارات
+.coverage
+htmlcov/
+.pytest_cache/
+
+# المحرر ونظام التشغيل
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+__pycache__/
+*.pyc
+.env
+db.sqlite3
+venv/

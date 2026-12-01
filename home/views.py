@@ -19,9 +19,9 @@ from accounts.permissions import (
 )
 from .ai_service import ask_gemini_assistant
 from .alerts_views import unread_count
-from .connection import is_connected, mark_offline, mark_seen
+from .connection import is_connected, mark_offline
 from .models import Alert, Equipment, Factory, ProductionLine, Sensor
-
+from django.urls import reverse
 
 def _accessible_factories(user):
     if is_platform_owner(user):
@@ -117,6 +117,35 @@ def _evaluate_readings_and_create_alerts(equipment: Equipment, readings_map: dic
                 created_alerts.append(alert)
 
     return created_alerts
+
+
+def _apply_equipment_readings(equipment: Equipment, readings_map: dict):
+    """يحفظ القراءات على المعدة، يحدّث حالة الاتصال والوقت، ويقيّم التنبيهات."""
+    clean_readings = {}
+    for k, v in (readings_map or {}).items():
+        num = _to_float(v)
+        if num is not None:
+            clean_readings[k] = num
+
+    now = timezone.now()
+    if clean_readings:
+        merged = dict(equipment.last_readings or {})
+        merged.update(clean_readings)
+        equipment.last_readings = merged
+    equipment.last_reading_at = now
+    equipment.last_seen = now
+    equipment.is_online = True
+    equipment.save(
+        update_fields=[
+            "last_readings",
+            "last_reading_at",
+            "last_seen",
+            "is_online",
+            "updated_at",
+        ]
+    )
+
+    return _evaluate_readings_and_create_alerts(equipment, clean_readings)
 
 
 def _build_fault_prediction(equipment_qs):
@@ -288,7 +317,7 @@ def add_equipment(request):
         eq_power = request.POST.get("eq_power")
         eq_date = request.POST.get("eq_date")
         dev_id = request.POST.get("device_id")
-        dev_method = request.POST.get("device_method")
+        dev_method = request.POST.get("device_method") or "manual"
         dev_address = request.POST.get("device_address")
 
         if not eq_name:
@@ -354,15 +383,15 @@ def add_equipment(request):
 
 @login_required
 def equipment_list(request):
+    factories = _accessible_factories(request.user)
     if is_platform_owner(request.user):
         equipments = Equipment.objects.select_related("production_line", "production_line__factory").order_by("-created_at")
         production_lines = ProductionLine.objects.select_related("factory").annotate(
             equipment_count=Count("equipments")
         ).order_by("name")
     else:
-        factories = _accessible_factories(request.user)
         equipments = Equipment.objects.filter(
-         Q(factory__in=factories) | Q(production_line__factory__in=factories)
+            Q(factory__in=factories) | Q(production_line__factory__in=factories)
         ).select_related("factory", "production_line", "production_line__factory").distinct().order_by("-created_at")
         production_lines = ProductionLine.objects.filter(factory__in=factories).select_related("factory").annotate(
             equipment_count=Count("equipments")
@@ -376,7 +405,7 @@ def equipment_list(request):
             "equipment_count": equipments.count(),
             "production_lines": production_lines,
             "can_add_assets": can_add_factory_assets(request.user),
-            "factories":factories
+            "factories": factories,
         },
     )
 
@@ -395,6 +424,7 @@ def user_equipments(user):
         Q(factory__in=factories) | Q(production_line__factory__in=factories)
     ).distinct()
 
+
 @login_required
 def realtime_data(request):
     equipments = user_equipments(request.user).order_by("name")
@@ -407,23 +437,77 @@ def realtime_data(request):
         "factories": factories,
         "lines": lines,
         "prediction": prediction,
+        "can_manage_assets": can_add_factory_assets(request.user),
     })
+
+
+@manager_or_owner_required
+@require_POST
+def submit_manual_reading(request):
+    eq_id = request.POST.get("equipment_id")
+    equipment = get_object_or_404(user_equipments(request.user), pk=eq_id)
+    target_url = f"{reverse('home:realtime_data')}?equipment={equipment.id}"
+
+    readings_map = {}
+    for field_name, key_name in (
+        ("manual_temp", "temperature"),
+        ("manual_hum", "humidity"),
+        ("manual_pres", "pressure"),
+    ):
+        val = _to_float(request.POST.get(field_name))
+        if val is not None:
+            readings_map[key_name] = val
+
+    if not readings_map:
+        messages.error(request, "أدخل قيمة واحدة على الأقل (حرارة أو رطوبة أو ضغط).")
+        return redirect(target_url)
+
+    created_alerts = _apply_equipment_readings(equipment, readings_map)
+    if created_alerts:
+        messages.warning(request, f"تم حفظ القراءة اليدوية وتوليد {len(created_alerts)} تنبيه جديد.")
+    else:
+        messages.success(request, "تم حفظ القراءة اليدوية وتحديث بيانات المعدة بنجاح.")
+
+    return redirect(target_url)
 
 
 @login_required
 @require_GET
 def realtime_status_api(request):
-    eq = get_object_or_404(user_equipments(request.user), pk=request.GET.get("equipment"))
+    eq = get_object_or_404(user_equipments(request.user).prefetch_related("sensors"), pk=request.GET.get("equipment"))
     connected = is_connected(eq)
     if not connected and eq.is_online:
         mark_offline(eq)
     seconds = int((timezone.now() - eq.last_seen).total_seconds()) if eq.last_seen else None
     prediction = _build_fault_prediction(Equipment.objects.filter(pk=eq.pk))
+
+    sensors_meta = {}
+    for s in eq.sensors.all():
+        key = _map_alert_type(s.measurement_type or s.name)
+        sensors_meta[key] = {
+            "min_normal": s.min_normal,
+            "max_normal": s.max_normal,
+            "unit": s.unit,
+        }
+
+    eq_alerts = list(
+        Alert.objects.filter(source=eq, is_hidden=False, is_resolved=False)
+        .order_by("-created_at")[:10]
+        .values("id", "message", "severity", "alert_type")
+    )
+
+    eq_label = f"{eq.name} ({eq.code})" if eq.code else eq.name
     return JsonResponse({
         "equipment": eq.id,
+        "equipment_label": eq_label,
+        "device_method": eq.device_method or "manual",
         "connected": connected,
         "never_connected": eq.last_seen is None,
         "seconds_since": seconds,
+        "last_readings": eq.last_readings or {},
+        "last_reading_at": timezone.localtime(eq.last_reading_at).strftime("%Y-%m-%d %H:%M") if eq.last_reading_at else None,
+        "sensors_meta": sensors_meta,
+        "alerts": eq_alerts,
         "prediction": {
             "risk_percent": prediction["risk_percent"],
             "risk_level": prediction["risk_level"],
@@ -454,8 +538,6 @@ def ingest_readings(request):
     if not eq:
         return JsonResponse({"ok": False}, status=404)
 
-    mark_seen(eq)
-
     readings_map = {}
     if isinstance(data.get("readings"), dict):
         readings_map.update(data["readings"])
@@ -463,7 +545,7 @@ def ingest_readings(request):
         if k in data:
             readings_map[k] = data[k]
 
-    created_alerts = _evaluate_readings_and_create_alerts(eq, readings_map)
+    created_alerts = _apply_equipment_readings(eq, readings_map)
     return JsonResponse({
         "ok": True,
         "alerts_created": len(created_alerts),
@@ -509,7 +591,7 @@ def add_factory(request):
 def super_admin(request):
     return render(request, "home/super_admin.html")
 
-# edit factory , or line , or equipment
+
 @manager_or_owner_required
 def edit_factory(request, pk):
     factory = get_object_or_404(_accessible_factories(request.user), pk=pk)
@@ -577,7 +659,7 @@ def edit_equipment(request, pk):
         eq_power = request.POST.get("eq_power")
         eq_date = request.POST.get("eq_date")
         dev_id = (request.POST.get("device_id") or "").strip()
-        dev_method = request.POST.get("device_method")
+        dev_method = request.POST.get("device_method") or "manual"
         dev_address = (request.POST.get("device_address") or "").strip()
 
         if not eq_name:
@@ -600,7 +682,7 @@ def edit_equipment(request, pk):
         equipment.power_kw = _to_float(eq_power) if eq_power else None
         equipment.installation_date = eq_date if eq_date else None
         equipment.device_id = dev_id or None
-        equipment.device_method = dev_method or None
+        equipment.device_method = dev_method
         equipment.device_address = dev_address if dev_method and dev_method != "manual" else None
         equipment.save()
 
@@ -616,6 +698,7 @@ def edit_equipment(request, pk):
         },
     )
 
+
 @manager_or_owner_required
 @require_POST
 def delete_factory(request, pk):
@@ -627,6 +710,7 @@ def delete_factory(request, pk):
         return redirect("home:add_factory")
 
     return redirect("home:equipment_list")
+
 
 @manager_or_owner_required
 @require_POST

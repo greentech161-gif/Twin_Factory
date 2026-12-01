@@ -24,7 +24,7 @@ urlpatterns = [
    path('factory/<int:pk>/delete/', views.delete_factory, name='delete_factory'),
    path('lines/<int:pk>/delete/', views.delete_line, name='delete_line'),
    path('equipment/<int:pk>/delete/', views.delete_equipment, name='delete_equipment'),
-   
+   path("realtime-data/manual-reading/", views.submit_manual_reading, name="submit_manual_reading"),
    # التنبيهات
    path('alerts/', alerts_views.alerts_page, name='alerts'),
    path('alerts/api/', alerts_views.alerts_api, name='alerts_api'),

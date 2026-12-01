@@ -17,13 +17,23 @@
     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
         <div class="sa-header-text mb-0">
             <h2 class="fw-bold m-0" style="color: #1F7A63;">لوحة البيانات اللحظية (Real-Time)</h2>
-            <p class="text-muted mt-1 mb-0">مراقبة حية لقراءات الحساسات للمعدات التشغيلية</p>
+            <p class="text-muted mt-1 mb-0">مراقبة بيانات المعدة — المرحلة الأولى (إدخال يدوي متاح)</p>
         </div>
         <div class="live-indicator is-unknown" id="connection-indicator" role="status" aria-live="polite">
             <span class="pulse-dot" id="pulse-dot"></span>
-            <span id="connection-status">جارٍ التحقق من الحساس...</span>
+            <span id="connection-status">جارٍ التحقق من الحالة...</span>
         </div>
     </div>
+
+    {% if messages %}
+    <div class="mb-3">
+        {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'warning' %}alert-warning{% else %}alert-success{% endif %} py-2 px-3 mb-2" role="alert">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
 
     <div class="sa-card p-3 mb-4">
         <div class="row g-3 align-items-end">
@@ -46,7 +56,7 @@
                 </select>
             </div>
             <div class="col-md-4">
-                <label for="equipment-select" class="form-label text-muted small mb-1">المعدة (Sensor Source)</label>
+                <label for="equipment-select" class="form-label text-muted small mb-1">المعدة (Equipment)</label>
                 <select id="equipment-select" class="form-select form-select-sm border-secondary-subtle">
                     {% for eq in equipments %}
                     <option value="{{ eq.id }}" data-line="{{ eq.production_line_id|default:'' }}"
@@ -63,45 +73,82 @@
         </div>
     </div>
 
+    {% if can_manage_assets %}
+    <section class="sa-card p-3 mb-4" aria-label="إدخال قراءة يدوية">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h3 class="h6 fw-bold m-0" style="color: #081C2D;">إدخال قراءة يدوية للمعدة (المرحلة الأولى)</h3>
+                <small class="text-muted">أدخل القيم الحالية للمعدة المحددة لتحديث البيانات وتقييم الحدود الطبيعية تلقائياً.</small>
+            </div>
+            <span class="badge bg-light text-dark border" id="last-reading-time">آخر إدخال: —</span>
+        </div>
+
+        <form method="post" action="{% url 'home:submit_manual_reading' %}" class="row g-3 align-items-end" id="manual-reading-form">
+            {% csrf_token %}
+            <input type="hidden" name="equipment_id" id="manual-equipment-id">
+
+            <div class="col-md-3">
+                <label for="manual-temp" class="form-label small mb-1">درجة الحرارة (°C)</label>
+                <input type="number" step="any" name="manual_temp" id="manual-temp" class="form-control form-control-sm" placeholder="مثال: 38.5">
+            </div>
+
+            <div class="col-md-3">
+                <label for="manual-hum" class="form-label small mb-1">الرطوبة (%)</label>
+                <input type="number" step="any" name="manual_hum" id="manual-hum" class="form-control form-control-sm" placeholder="مثال: 45">
+            </div>
+
+            <div class="col-md-3">
+                <label for="manual-pres" class="form-label small mb-1">الضغط (Bar)</label>
+                <input type="number" step="any" name="manual_pres" id="manual-pres" class="form-control form-control-sm" placeholder="مثال: 2.4">
+            </div>
+
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100 btn-sm" style="background-color: #081C2D; border-color: #081C2D;">
+                    <i class="ti ti-device-floppy"></i> حفظ القراءة اليدوية
+                </button>
+            </div>
+        </form>
+    </section>
+    {% endif %}
+
     <div class="row g-3 mb-4">
 
         <div class="col-md-4">
-            <article class="sa-card rt-kpi" data-state="warn" aria-labelledby="temp-label">
+            <article class="sa-card rt-kpi" id="temp-card" data-state="ok" aria-labelledby="temp-label">
                 <div class="rt-kpi-icon rt-tone-danger" aria-hidden="true"><i class="ti ti-temperature"></i></div>
                 <div class="rt-kpi-body">
                     <h3 class="rt-kpi-label" id="temp-label">درجة الحرارة</h3>
-                    <p class="rt-kpi-value" dir="ltr"><span id="temp-value">45.2</span><span
+                    <p class="rt-kpi-value" dir="ltr"><span id="temp-value">—</span><span
                             class="rt-kpi-unit">°C</span></p>
-                    <p class="rt-kpi-meta">الحد الآمن: حتى 42 °C</p>
+                    <p class="rt-kpi-meta" id="temp-meta">الحد الآمن: غير محدد</p>
                 </div>
-                <span class="rt-status rt-status-warn"><i class="ti ti-alert-triangle" aria-hidden="true"></i>
-                    مرتفع</span>
+                <span class="rt-status rt-status-ok" id="temp-badge"><i class="ti ti-check" aria-hidden="true"></i> مستقر</span>
             </article>
         </div>
 
         <div class="col-md-4">
-            <article class="sa-card rt-kpi" data-state="ok" aria-labelledby="hum-label">
+            <article class="sa-card rt-kpi" id="hum-card" data-state="ok" aria-labelledby="hum-label">
                 <div class="rt-kpi-icon rt-tone-info" aria-hidden="true"><i class="ti ti-droplet"></i></div>
                 <div class="rt-kpi-body">
                     <h3 class="rt-kpi-label" id="hum-label">مستوى الرطوبة</h3>
-                    <p class="rt-kpi-value" dir="ltr"><span id="hum-value">32.0</span><span class="rt-kpi-unit">%</span>
+                    <p class="rt-kpi-value" dir="ltr"><span id="hum-value">—</span><span class="rt-kpi-unit">%</span>
                     </p>
-                    <p class="rt-kpi-meta">النطاق الآمن: 20 – 60 %</p>
+                    <p class="rt-kpi-meta" id="hum-meta">النطاق الآمن: غير محدد</p>
                 </div>
-                <span class="rt-status rt-status-ok"><i class="ti ti-check" aria-hidden="true"></i> مستقر</span>
+                <span class="rt-status rt-status-ok" id="hum-badge"><i class="ti ti-check" aria-hidden="true"></i> مستقر</span>
             </article>
         </div>
 
         <div class="col-md-4">
-            <article class="sa-card rt-kpi" data-state="ok" aria-labelledby="pres-label">
+            <article class="sa-card rt-kpi" id="pres-card" data-state="ok" aria-labelledby="pres-label">
                 <div class="rt-kpi-icon rt-tone-primary" aria-hidden="true"><i class="ti ti-gauge"></i></div>
                 <div class="rt-kpi-body">
                     <h3 class="rt-kpi-label" id="pres-label">مستوى الضغط</h3>
-                    <p class="rt-kpi-value" dir="ltr"><span id="pres-value">2.4</span><span
+                    <p class="rt-kpi-value" dir="ltr"><span id="pres-value">—</span><span
                             class="rt-kpi-unit">Bar</span></p>
-                    <p class="rt-kpi-meta">النطاق الآمن: 1.5 – 3.5 Bar</p>
+                    <p class="rt-kpi-meta" id="pres-meta">النطاق الآمن: غير محدد</p>
                 </div>
-                <span class="rt-status rt-status-ok"><i class="ti ti-check" aria-hidden="true"></i> مستقر</span>
+                <span class="rt-status rt-status-ok" id="pres-badge"><i class="ti ti-check" aria-hidden="true"></i> مستقر</span>
             </article>
         </div>
 
@@ -201,25 +248,7 @@
                             </thead>
                             <tbody id="readings-body">
                                 <tr>
-                                    <td>منذ دقيقة</td>
-                                    <td><span dir="ltr">45.2 °C</span></td>
-                                    <td><span dir="ltr">32.0 %</span></td>
-                                    <td><span dir="ltr">2.4 Bar</span></td>
-                                    <td><span class="rt-status rt-status-warn">تحذير</span></td>
-                                </tr>
-                                <tr>
-                                    <td>منذ 5 دقائق</td>
-                                    <td><span dir="ltr">42.1 °C</span></td>
-                                    <td><span dir="ltr">32.4 %</span></td>
-                                    <td><span dir="ltr">2.4 Bar</span></td>
-                                    <td><span class="rt-status rt-status-ok">طبيعي</span></td>
-                                </tr>
-                                <tr>
-                                    <td>منذ 10 دقائق</td>
-                                    <td><span dir="ltr">39.8 °C</span></td>
-                                    <td><span dir="ltr">32.1 %</span></td>
-                                    <td><span dir="ltr">2.3 Bar</span></td>
-                                    <td><span class="rt-status rt-status-ok">طبيعي</span></td>
+                                    <td colspan="5" class="text-center text-muted py-3">لا توجد قراءات مسجلة بعد</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -236,36 +265,14 @@
                         <h2 class="rt-card-title" id="alerts-title">
                             <i class="ti ti-bell-ringing" aria-hidden="true"></i> تنبيهات المعدة
                         </h2>
-                        <p class="rt-muted rt-alerts-source">مضخة المياه (WP-04)</p>
+                        <p class="rt-muted rt-alerts-source" id="alerts-source">—</p>
                     </div>
-                    <span class="rt-count" id="alerts-count" aria-live="polite">3 نشطة</span>
+                    <span class="rt-count" id="alerts-count" aria-live="polite">0 نشطة</span>
                 </header>
 
-                <ul class="rt-alert-list" id="alerts-list">
-                    <li class="rt-alert" data-severity="warning">
-                        <i class="ti ti-alert-triangle rt-alert-icon" aria-hidden="true"></i>
-                        <div class="rt-alert-body">
-                            <p class="rt-alert-title">الحرارة أعلى من الحد الآمن</p>
-                        </div>
-                        <button type="button" class="rt-alert-ack">تم الاطلاع</button>
-                    </li>
-                    <li class="rt-alert" data-severity="warning">
-                        <i class="ti ti-trending-up rt-alert-icon" aria-hidden="true"></i>
-                        <div class="rt-alert-body">
-                            <p class="rt-alert-title">ارتفاع متواصل في الحرارة</p>
-                        </div>
-                        <button type="button" class="rt-alert-ack">تم الاطلاع</button>
-                    </li>
-                    <li class="rt-alert" data-severity="info">
-                        <i class="ti ti-info-circle rt-alert-icon" aria-hidden="true"></i>
-                        <div class="rt-alert-body">
-                            <p class="rt-alert-title">الصيانة الدورية مستحقة</p>
-                        </div>
-                        <button type="button" class="rt-alert-ack">تم الاطلاع</button>
-                    </li>
-                </ul>
+                <ul class="rt-alert-list" id="alerts-list"></ul>
 
-                <div class="rt-empty" id="alerts-empty" hidden>
+                <div class="rt-empty" id="alerts-empty">
                     <i class="ti ti-circle-check" aria-hidden="true"></i>
                     <p>لا توجد تنبيهات نشطة لهذه المعدة</p>
                 </div>
@@ -285,8 +292,20 @@
         var f = document.getElementById('factory-select');
         var l = document.getElementById('line-select');
         var e = document.getElementById('equipment-select');
+        var manualEqInput = document.getElementById('manual-equipment-id');
         var allLines = Array.from(l.options);
         var allEq = Array.from(e.options);
+
+        function syncManualEquipmentId() {
+            if (manualEqInput && e) {
+                manualEqInput.value = e.value || '';
+            }
+            if (e && e.value && window.history && window.history.replaceState) {
+                var url = new URL(window.location.href);
+                url.searchParams.set('equipment', e.value);
+                window.history.replaceState({}, '', url);
+            }
+        }
 
         function fill(select, options, key, value) {
             select.innerHTML = '';
@@ -300,7 +319,7 @@
             }
         }
 
-        function fillEquipments() {
+        function fillEquipments(preferredEqId) {
             e.innerHTML = '';
             var selectedFactory = f.value;
             var selectedLine = l.value;
@@ -318,22 +337,40 @@
                 empty.value = '';
                 empty.textContent = 'لا يوجد';
                 e.appendChild(empty);
+            } else if (preferredEqId && list.some(function (o) { return o.value === preferredEqId; })) {
+                e.value = preferredEqId;
             }
+            syncManualEquipmentId();
         }
 
-        function onLine() {
-            fillEquipments();
+        function onLine(preferredEqId) {
+            fillEquipments(preferredEqId);
             e.dispatchEvent(new Event('change'));
         }
 
-        function onFactory() {
+        function onFactory(preferredLineId, preferredEqId) {
             fill(l, allLines, 'factory', f.value);
-            onLine();
+            if (preferredLineId && Array.from(l.options).some(function (o) { return o.value === preferredLineId; })) {
+                l.value = preferredLineId;
+            }
+            onLine(preferredEqId);
         }
 
-        f.addEventListener('change', onFactory);
-        l.addEventListener('change', onLine);
-        onFactory();
+        f.addEventListener('change', function () { onFactory(); });
+        l.addEventListener('change', function () { onLine(); });
+        e.addEventListener('change', syncManualEquipmentId);
+
+        var initialEqId = new URLSearchParams(window.location.search).get('equipment');
+        var targetOpt = initialEqId ? allEq.find(function (o) { return o.value === initialEqId; }) : null;
+
+        if (targetOpt) {
+            if (targetOpt.dataset.factory) {
+                f.value = targetOpt.dataset.factory;
+            }
+            onFactory(targetOpt.dataset.line || '', targetOpt.value);
+        } else {
+            onFactory();
+        }
     })();
 </script>
 
@@ -361,18 +398,6 @@
                 });
             });
         });
-
-        var list = document.getElementById('alerts-list');
-        var count = document.getElementById('alerts-count');
-        var empty = document.getElementById('alerts-empty');
-        list.addEventListener('click', function (e) {
-            var btn = e.target.closest('.rt-alert-ack');
-            if (!btn) return;
-            btn.closest('.rt-alert').remove();
-            var left = list.children.length;
-            count.textContent = left ? left + ' نشطة' : 'لا يوجد';
-            if (!left) { empty.hidden = false; }
-        });
     })();
 </script>
 
@@ -399,6 +424,120 @@
             statusText.textContent = text;
         }
 
+        function formatRange(meta, unit) {
+            if (!meta) return 'النطاق الآمن: غير محدد';
+            var minV = meta.min_normal;
+            var maxV = meta.max_normal;
+            if (minV !== null && minV !== undefined && maxV !== null && maxV !== undefined) {
+                return 'النطاق الآمن: ' + minV + ' – ' + maxV + ' ' + unit;
+            }
+            if (maxV !== null && maxV !== undefined) {
+                return 'الحد الآمن: حتى ' + maxV + ' ' + unit;
+            }
+            if (minV !== null && minV !== undefined) {
+                return 'الحد الأدنى: ' + minV + ' ' + unit;
+            }
+            return 'النطاق الآمن: غير محدد';
+        }
+
+        function updateKpi(key, val, meta, unit, valElId, metaElId, cardId, badgeId) {
+            var valEl = document.getElementById(valElId);
+            var metaEl = document.getElementById(metaElId);
+            var cardEl = document.getElementById(cardId);
+            var badgeEl = document.getElementById(badgeId);
+
+            if (metaEl) metaEl.textContent = formatRange(meta, unit);
+
+            if (val === null || val === undefined || val === '') {
+                if (valEl) valEl.textContent = '—';
+                if (cardEl) cardEl.dataset.state = 'ok';
+                if (badgeEl) {
+                    badgeEl.className = 'rt-status rt-status-ok';
+                    badgeEl.innerHTML = '<i class="ti ti-minus" aria-hidden="true"></i> بانتظار الإدخال';
+                }
+                return null;
+            }
+
+            if (valEl) valEl.textContent = val;
+
+            var num = Number(val);
+            var outOfRange = false;
+            if (meta && !Number.isNaN(num)) {
+                if (meta.max_normal !== null && meta.max_normal !== undefined && num > Number(meta.max_normal)) outOfRange = true;
+                if (meta.min_normal !== null && meta.min_normal !== undefined && num < Number(meta.min_normal)) outOfRange = true;
+            }
+
+            if (cardEl) cardEl.dataset.state = outOfRange ? 'warn' : 'ok';
+            if (badgeEl) {
+                badgeEl.className = outOfRange ? 'rt-status rt-status-warn' : 'rt-status rt-status-ok';
+                badgeEl.innerHTML = outOfRange
+                    ? '<i class="ti ti-alert-triangle" aria-hidden="true"></i> خارج النطاق'
+                    : '<i class="ti ti-check" aria-hidden="true"></i> مستقر';
+            }
+            return outOfRange;
+        }
+
+        function renderReadingsAndAlerts(d) {
+            var lr = d.last_readings || {};
+            var sm = d.sensors_meta || {};
+
+            var tWarn = updateKpi('temperature', lr.temperature, sm.temperature, '°C', 'temp-value', 'temp-meta', 'temp-card', 'temp-badge');
+            var hWarn = updateKpi('humidity', lr.humidity, sm.humidity, '%', 'hum-value', 'hum-meta', 'hum-card', 'hum-badge');
+            var pWarn = updateKpi('pressure', lr.pressure, sm.pressure, 'Bar', 'pres-value', 'pres-meta', 'pres-card', 'pres-badge');
+
+            var lastTimeEl = document.getElementById('last-reading-time');
+            if (lastTimeEl) {
+                lastTimeEl.textContent = d.last_reading_at ? ('آخر إدخال: ' + d.last_reading_at) : 'آخر إدخال: لم يُدخل بعد';
+            }
+
+            var tbody = document.getElementById('readings-body');
+            if (tbody) {
+                var hasAny = (lr.temperature !== undefined) || (lr.humidity !== undefined) || (lr.pressure !== undefined);
+                if (!hasAny) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">لا توجد قراءات مسجلة بعد</td></tr>';
+                } else {
+                    var anyWarn = Boolean(tWarn || hWarn || pWarn);
+                    var tText = (lr.temperature !== undefined) ? (lr.temperature + ' °C') : '—';
+                    var hText = (lr.humidity !== undefined) ? (lr.humidity + ' %') : '—';
+                    var pText = (lr.pressure !== undefined) ? (lr.pressure + ' Bar') : '—';
+                    var stHtml = anyWarn
+                        ? '<span class="rt-status rt-status-warn">تحذير</span>'
+                        : '<span class="rt-status rt-status-ok">طبيعي</span>';
+                    tbody.innerHTML =
+                        '<tr>' +
+                        '<td>' + (d.last_reading_at || 'الآن') + '</td>' +
+                        '<td><span dir="ltr">' + tText + '</span></td>' +
+                        '<td><span dir="ltr">' + hText + '</span></td>' +
+                        '<td><span dir="ltr">' + pText + '</span></td>' +
+                        '<td>' + stHtml + '</td>' +
+                        '</tr>';
+                }
+            }
+
+            var srcEl = document.getElementById('alerts-source');
+            var listEl = document.getElementById('alerts-list');
+            var countEl = document.getElementById('alerts-count');
+            var emptyEl = document.getElementById('alerts-empty');
+            var alerts = d.alerts || [];
+
+            if (srcEl) srcEl.textContent = d.equipment_label || '';
+            if (countEl) countEl.textContent = alerts.length ? (alerts.length + ' نشطة') : '0 نشطة';
+            if (emptyEl) emptyEl.hidden = alerts.length > 0;
+
+            if (listEl) {
+                listEl.innerHTML = '';
+                alerts.forEach(function (al) {
+                    var li = document.createElement('li');
+                    li.className = 'rt-alert';
+                    li.dataset.severity = al.severity === 'critical' || al.severity === 'high' ? 'warning' : 'info';
+                    li.innerHTML =
+                        '<i class="ti ti-alert-triangle rt-alert-icon" aria-hidden="true"></i>' +
+                        '<div class="rt-alert-body"><p class="rt-alert-title">' + al.message + '</p></div>';
+                    listEl.appendChild(li);
+                });
+            }
+        }
+
         function renderPrediction(p) {
             if (!p) return;
             var card = document.getElementById('predict-card');
@@ -418,13 +557,20 @@
         }
 
         function render(d) {
-            if (d.connected) {
+            if (d.device_method === 'manual') {
+                if (d.last_reading_at) {
+                    show('online', 'وضع الإدخال اليدوي — آخر تحديث: ' + d.last_reading_at);
+                } else {
+                    show('unknown', 'وضع الإدخال اليدوي — بانتظار أول قراءة');
+                }
+            } else if (d.connected) {
                 show('online', 'الحساس متصل ونشط');
             } else if (d.never_connected) {
                 show('offline', 'لم تصل بيانات بعد');
             } else {
                 show('offline', 'انقطع الاتصال بالحساس (آخر قراءة منذ ' + ago(d.seconds_since) + ')');
             }
+            renderReadingsAndAlerts(d);
             renderPrediction(d.prediction);
         }
 
