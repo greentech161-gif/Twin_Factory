@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}إنشاء حساب{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/base.css' %}">
+<link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'accounts/css/style.css' %}">
+{% endblock %}
+
+
+{% block content %}
+<section class="register-layout">
+    <div class="section-heading">
+        <span class="eyebrow">CREATE YOUR ACCOUNT</span>
+        <h1>أنشئ حسابك</h1>
+        <p>أدخل بياناتك واختر صلاحيتك للبدء باستخدام المنصة.</p>
+    </div>
+
+    <div class="auth-card register-card">
+        <form method="post" class="form-stack">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="form-errors">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="form-grid">
+                {% for field in form %}
+                    <div class="field {% if field.name == 'password1' or field.name == 'password2' or field.name == 'role' %}field-full{% endif %}">
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
+
+                        {% if field.name == "password1" or field.name == "password2" %}
+                            <div class="password-wrap">
+                                {{ field }}
+                                <button
+                                    class="password-toggle"
+                                    type="button"
+                                    data-toggle-password
+                                    data-target="{{ field.id_for_label }}"
+                                    aria-label="إظهار كلمة المرور"
+                                    aria-pressed="false">
+                                    إظهار
+                                </button>
+                            </div>
+                        {% else %}
+                            {{ field }}
+                        {% endif %}
+
+                        {% if field.help_text %}
+                            <div class="help-text">{{ field.help_text|safe }}</div>
+                        {% endif %}
+
+                        {% if field.errors %}
+                            <div class="form-errors">{{ field.errors }}</div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <button class="btn btn-primary btn-full" type="submit">
+                إنشاء الحساب
+                <span aria-hidden="true">←</span>
+            </button>
+        </form>
+
+        <p class="auth-switch">
+            لديك حساب بالفعل؟
+            <a href="{% url 'accounts:login' %}">سجل الدخول</a>
+        </p>
+    </div>
+</section>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'accounts/js/main.js' %}"></script>
+{% endblock %}

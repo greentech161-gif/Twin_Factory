@@ -1,0 +1,511 @@
+/* =========================================================
+   static/accounts/css/style.css
+   صفحات: تسجيل الدخول / إنشاء حساب / الملف الشخصي
+   (الهيدر والفوتر من base.css و dashboard.css بدون تغيير)
+   ========================================================= */
+
+/* ---------- الخط: تجوال في كل عناصر الصفحات ---------- */
+.auth-layout,
+.register-layout,
+.profile-layout,
+.auth-layout *,
+.register-layout *,
+.profile-layout * {
+    font-family: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+}
+
+.auth-layout input,
+.auth-layout button,
+.auth-layout select,
+.register-layout input,
+.register-layout button,
+.register-layout select,
+.profile-layout input,
+.profile-layout button,
+.profile-layout select,
+.profile-layout textarea {
+    font-family: inherit;
+}
+
+/* ---------- الحاويات ---------- */
+.register-layout,
+.profile-layout {
+    width: 100%;
+    max-width: var(--container-width);
+    margin-inline: auto;
+    padding: 56px 20px 72px;
+}
+
+/* ---------- عناوين مشتركة ---------- */
+.eyebrow {
+    display: inline-block;
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    color: var(--color-primary);
+}
+
+.section-heading {
+    margin-bottom: 32px;
+    text-align: center;
+}
+
+.section-heading h1 {
+    margin: 0 0 8px;
+    font-size: 32px;
+    font-weight: 700;
+}
+
+.section-heading p {
+    margin: 0;
+    font-size: 16px;
+    color: var(--color-muted);
+}
+
+/* =========================================================
+   الفورم
+   ========================================================= */
+.form-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.form-stack h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 20px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.field-full {
+    grid-column: 1 / -1;
+}
+
+.field label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-dark);
+}
+
+.field input:not([type="checkbox"]):not([type="radio"]),
+.field select,
+.field textarea {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 16px;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    transition: border-color .15s, box-shadow .15s, background .15s;
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+    color: var(--color-gray);
+}
+
+.field input:hover,
+.field select:hover,
+.field textarea:hover {
+    border-color: var(--color-gray);
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 4px var(--color-primary-light);
+}
+
+.help-text {
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--color-muted);
+}
+
+.help-text ul {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-inline-start: 18px;
+    list-style: disc;
+}
+
+.form-errors,
+.errorlist {
+    font-size: 13px;
+    color: var(--color-danger);
+}
+
+.form-errors ul,
+.errorlist {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.form-stack > .form-errors {
+    padding: 12px 16px;
+    background: #FBEAEA;
+    border: 1px solid #F0C4C4;
+    border-radius: var(--radius-sm);
+}
+
+/* كلمة المرور + زر الإظهار */
+.password-wrap {
+    position: relative;
+}
+
+.password-wrap input {
+    padding-inline-end: 84px !important;
+}
+
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 10px;
+    transform: translateY(-50%);
+    padding: 5px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-primary);
+    background: var(--color-primary-light);
+    border: 0;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition: background .15s, color .15s;
+}
+
+.password-toggle:hover {
+    color: var(--color-on-dark);
+    background: var(--color-primary);
+}
+
+/* ---------- أزرار ---------- */
+.btn-full {
+    width: 100%;
+    padding: 14px 20px;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.btn-danger-outline {
+    color: var(--color-danger);
+    background: transparent;
+    border-color: #F0C4C4;
+}
+
+.btn-danger-outline:hover {
+    color: var(--color-on-dark);
+    background: var(--color-danger);
+    border-color: var(--color-danger);
+}
+
+.auth-switch {
+    margin: 28px 0 0;
+    padding-top: 22px;
+    font-size: 14px;
+    text-align: center;
+    color: var(--color-muted);
+    border-top: 1px solid var(--color-border);
+}
+
+.auth-switch a {
+    font-weight: 700;
+}
+
+.auth-switch a:hover {
+    color: var(--color-primary-hover);
+}
+
+/* =========================================================
+   كرت (دخول / تسجيل)
+   ========================================================= */
+.auth-card {
+    padding: 40px;
+    background: var(--color-surface);
+}
+
+.register-card {
+    max-width: 720px;
+    margin-inline: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+}
+
+.card-heading {
+    margin-bottom: 28px;
+}
+
+.card-heading h2 {
+    margin: 0 0 6px;
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.card-heading p {
+    margin: 0;
+    color: var(--color-muted);
+}
+
+/* =========================================================
+   تسجيل الدخول: لوحة وحدة مقسومة نصين
+   ========================================================= */
+.auth-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    width: calc(100% - 40px);
+    max-width: 1000px;
+    margin: 56px auto 72px;
+    overflow: hidden;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    box-shadow: var(--shadow-md);
+}
+
+.auth-intro {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 56px 48px;
+    color: var(--color-on-dark-muted);
+    background: linear-gradient(160deg, var(--color-dark) 0%, var(--color-dark-light) 100%);
+}
+
+.auth-intro .eyebrow {
+    color: #6FD3B5;
+}
+
+.auth-intro h1 {
+    margin: 0 0 16px;
+    font-size: 36px;
+    line-height: 1.4;
+    color: var(--color-on-dark);
+}
+
+.auth-intro > p {
+    margin: 0 0 32px;
+    font-size: 16px;
+    line-height: 1.9;
+}
+
+.intro-stat {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: var(--radius-md);
+}
+
+.stat-icon {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: #6FD3B5;
+    background: rgba(111, 211, 181, .15);
+    border-radius: 50%;
+}
+
+.intro-stat strong {
+    display: block;
+    font-size: 15px;
+    color: var(--color-on-dark);
+}
+
+.intro-stat small {
+    font-size: 13px;
+    color: var(--color-on-dark-muted);
+}
+
+.auth-layout .auth-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 56px 48px;
+}
+
+/* =========================================================
+   الملف الشخصي
+   ========================================================= */
+.profile-layout {
+    max-width: 820px;
+}
+
+.profile-card {
+    padding: 40px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+}
+
+.profile-header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.avatar {
+    flex: none;
+    width: 80px;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--color-on-dark);
+    background: var(--color-primary);
+    border-radius: 50%;
+}
+
+.profile-identity h2 {
+    margin: 0 0 2px;
+    font-size: 22px;
+}
+
+.profile-identity p {
+    margin: 0 0 10px;
+    font-size: 14px;
+    color: var(--color-muted);
+}
+
+.role-chip {
+    display: inline-block;
+    padding: 3px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-primary);
+    background: var(--color-primary-light);
+    border-radius: var(--radius-pill);
+}
+
+.profile-divider {
+    height: 1px;
+    margin-block: 32px;
+    background: var(--color-border);
+}
+
+.profile-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    font-size: 14px;
+    background: var(--color-bg);
+    border-radius: var(--radius-sm);
+}
+
+.profile-meta span {
+    color: var(--color-muted);
+}
+
+.profile-meta strong {
+    color: var(--color-dark);
+}
+
+.profile-form-actions {
+    align-self: flex-start;
+    padding: 12px 32px;
+    font-weight: 700;
+}
+
+.profile-logout {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.profile-logout strong {
+    display: block;
+    font-size: 15px;
+    color: var(--color-dark);
+}
+
+.profile-logout p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--color-muted);
+}
+
+/* =========================================================
+   الجوال
+   ========================================================= */
+@media (max-width: 860px) {
+    .auth-layout {
+        grid-template-columns: 1fr;
+        margin-block: 28px 48px;
+    }
+
+    .auth-intro,
+    .auth-layout .auth-card {
+        padding: 36px 28px;
+    }
+
+    .auth-intro h1 {
+        font-size: 28px;
+    }
+}
+
+@media (max-width: 576px) {
+
+    .register-layout,
+    .profile-layout {
+        padding-block: 32px 48px;
+    }
+
+    .auth-card,
+    .profile-card {
+        padding: 28px 20px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .section-heading h1 {
+        font-size: 26px;
+    }
+
+    .profile-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .profile-logout .btn,
+    .profile-form-actions {
+        width: 100%;
+        align-self: stretch;
+    }
+}

@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}تعديل خط إنتاج{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'home/forms.css' %}">
+<link rel="stylesheet" href="{% static 'home/line.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container frm-page">
+    <div class="line-wrap">
+
+        <nav class="frm-crumbs" aria-label="مسار التنقل">
+            <a href="{% url 'home:dashboard' %}">الرئيسية</a>
+            <i class="ti ti-chevron-left" aria-hidden="true"></i>
+            <a href="{% url 'home:equipment_list' %}">المعدات</a>
+            <i class="ti ti-chevron-left" aria-hidden="true"></i>
+            <span>تعديل خط إنتاج</span>
+        </nav>
+
+        <h1 class="line-title">تعديل خط الإنتاج</h1>
+
+        {% if messages %}
+        {% for message in messages %}
+        <p class="frm-error" role="alert">{{ message }}</p>
+        {% endfor %}
+        {% endif %}
+
+        <form method="post" id="edit-line-form" novalidate>
+            {% csrf_token %}
+            <p class="frm-error" id="form-error" role="alert" hidden></p>
+
+            <section class="card frm-card">
+                <div class="frm-grid line-one-col">
+
+                    <div class="frm-field">
+                        <label for="line-factory">المصنع التابع له <span class="frm-req">*</span></label>
+                        <select id="line-factory" name="factory_id" required>
+                            {% for factory in factories %}
+                            <option value="{{ factory.pk }}" {% if line.factory_id == factory.pk %}selected{% endif %}>
+                                {{ factory.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="frm-field">
+                        <label for="line-name">اسم خط الإنتاج <span class="frm-req">*</span></label>
+                        <input type="text" id="line-name" name="line_name"
+                               value="{{ line.name }}" required>
+                    </div>
+
+                    <div class="frm-field">
+                        <label for="line-location">الموقع / القسم</label>
+                        <input type="text" id="line-location" name="line_location"
+                               value="{{ line.location|default:'' }}">
+                    </div>
+
+                </div>
+
+                <div class="line-actions">
+                    <button type="submit" name="action" value="save_only" class="btn btn-primary">حفظ التعديلات</button>
+                    <a href="{% url 'home:equipment_list' %}" class="btn btn-outline">إلغاء</a>
+                </div>
+            </section>
+        </form>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'home/dashboard.js' %}"></script>
+<script src="{% static 'home/line_form.js' %}"></script>
+{% endblock %}

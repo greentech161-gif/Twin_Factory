@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}إعداد المصنع{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'home/forms.css' %}">
+{% endblock %}
+
+
+{% block content %}
+<div class="container frm-page">
+    <div class="line-wrap">
+
+        <h1 class="line-title" style="margin-top: 40px;">مرحباً بك👋</h1>
+        <p style="color: var(--color-muted); margin-bottom: 24px;">لنبدأ بإعداد نظامك. الرجاء إدخال بيانات مصنعك الأساسية.</p>
+
+        <form method="post" id="factory-form">
+            {% csrf_token %}
+            <section class="card frm-card">
+                <div class="frm-grid line-one-col">
+
+                    <div class="frm-field">
+                        <label for="factory-name">اسم المصنع <span class="frm-req">*</span></label>
+                        <input type="text" id="factory-name" name="factory_name" placeholder="مثال: مصنع الرياض للصناعات" required>
+                    </div>
+
+                    <div class="frm-field">
+                        <label for="factory-location">موقع المصنع / المدينة</label>
+                        <input type="text" id="factory-location" name="factory_location" placeholder="مثال: المدينة الصناعية الثانية">
+                    </div>
+
+                </div>
+
+                <div class="line-actions" style="margin-top: 20px;">
+                    <button type="submit" class="btn btn-primary">حفظ </button>
+                </div>
+            </section>
+        </form>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'home/dashboard.js' %}"></script>
+{% endblock %}

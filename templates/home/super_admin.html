@@ -1,0 +1,287 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}مدير النظام{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'home/super_admin.css' %}?v=5">
+<link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="sa-container">
+    <div class="sa-header-text sa-header-top">
+        <div>
+            <h2>لوحة الإدارة المركزية (G-Tech)</h2>
+            <p style="color: var(--color-muted); margin: 0;">متابعة المستخدمين والمصانع والتنبيهات في النظام</p>
+        </div>
+        <a href="{% url 'audit:log' %}" class="sa-audit-btn">
+            <i class="ti ti-history"></i>
+            سجل التدقيق
+        </a>
+    </div>
+
+    <div class="sa-kpi-grid">
+        <div class="sa-kpi-card">
+            <h5><i class="ti ti-users"></i> إجمالي المستخدمين</h5>
+            <h2>{{ total_users|default:"0" }}</h2>
+        </div>
+        <div class="sa-kpi-card">
+            <h5><i class="ti ti-building-factory-2"></i> إجمالي المصانع</h5>
+            <h2>{{ total_factories|default:"0" }}</h2>
+        </div>
+        <div class="sa-kpi-card">
+            <h5><i class="ti ti-cpu"></i> إجمالي المعدات</h5>
+            <h2>{{ total_equipment|default:"0" }}</h2>
+        </div>
+        <div class="sa-kpi-card alert-kpi">
+            <h5><i class="ti ti-alert-triangle"></i> تنبيهات حرجة نشطة</h5>
+            <h2>{{ critical_alerts|default:"0" }}</h2>
+        </div>
+    </div>
+
+    <div class="sa-section-header">
+        <h3>المستخدمون</h3>
+    </div>
+
+    <div class="sa-card sa-card-spaced">
+        <div class="sa-toolbar">
+            <div class="sa-filter-tabs">
+                <a href="?status=all" class="sa-tab-btn {% if status == 'all' %}is-active{% endif %}">الكل</a>
+                <a href="?status=active" class="sa-tab-btn {% if status == 'active' %}is-active{% endif %}">نشط</a>
+                <a href="?status=suspended" class="sa-tab-btn {% if status == 'suspended' %}is-active{% endif %}">موقوف</a>
+            </div>
+
+            <div class="sa-search-box">
+                <input type="text" id="userSearchInput" placeholder="ابحث باسم أو بريد...">
+                <i class="ti ti-search"></i>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="sa-table" id="usersTable">
+                <thead>
+                    <tr>
+                        <th>المستخدم</th>
+                        <th>المصنع</th>
+                        <th>تاريخ التسجيل</th>
+                        <th>آخر دخول</th>
+                        <th>الحالة</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td>
+                            <strong>{{ u.name }}</strong><br>
+                            <small style="color: var(--color-muted);">{{ u.email }}</small>
+                        </td>
+                        <td>{{ u.factories }}</td>
+                        <td>{{ u.date_joined|date:"Y/m/d" }}</td>
+                        <td>
+                            {% if u.last_login %}{{ u.last_login|date:"Y/m/d" }}{% else %}لم يدخل بعد{% endif %}
+                        </td>
+                        <td>
+                            {% if u.is_active %}
+                            <span class="sa-badge bg-success-dim text-success">نشط</span>
+                            {% else %}
+                            <span class="sa-badge" style="background-color: #333; color: #aaa;">موقوف</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="post" action="{% url 'home:toggle_user_active' u.id %}" style="display:inline">
+                                {% csrf_token %}
+                                {% if u.is_active %}
+                                <button type="submit" class="sa-icon-btn" title="إيقاف مؤقت" {% if u.is_self %}disabled{% endif %}><i class="ti ti-player-pause"></i></button>
+                                {% else %}
+                                <button type="submit" class="sa-icon-btn" title="تفعيل"><i class="ti ti-player-play"></i></button>
+                                {% endif %}
+                            </form>
+                            <button type="button" class="sa-icon-btn" style="color: #dc3545;" title="حذف" onclick="deleteRow(this)"><i class="ti ti-trash"></i></button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: var(--color-muted); padding: 24px;">لا يوجد مستخدمون</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="sa-section-header">
+        <h3>المصانع</h3>
+    </div>
+
+    <div class="custom-accordion">
+        {% for f in factories %}
+        <div class="accordion-card">
+            <button type="button" class="accordion-header-btn">
+                <div class="sa-accordion-group">
+                    <i class="ti ti-building" style="color: #1F7A63; font-size: 1.2rem;"></i>
+                    <strong>{{ f.name }}</strong>
+                    {% if f.location %}<span style="color: var(--color-muted); font-size: 0.9rem;">· {{ f.location }}</span>{% endif %}
+                </div>
+                <div class="sa-accordion-group">
+                    <span style="color: var(--color-muted); font-size: 0.85rem;">{{ f.lines_count }} خطوط · {{ f.equipment_count }} معدات</span>
+                    {% if f.is_unstable %}
+                    <span class="sa-status-badge is-unstable">{{ f.factory_status_text }}</span>
+                    {% else %}
+                    <span class="sa-status-badge is-stable">{{ f.factory_status_text }}</span>
+                    {% endif %}
+                    <i class="ti ti-chevron-down" style="color: var(--color-muted); transition: transform 0.2s;"></i>
+                </div>
+            </button>
+            <div class="accordion-body-content">
+                {% if f.lines %}
+                <div class="table-responsive">
+                    <table class="sa-table sa-table-inner">
+                        <thead>
+                            <tr>
+                                <th>خط الإنتاج</th>
+                                <th>المعدة</th>
+                                <th>الحرارة</th>
+                                <th>الرطوبة</th>
+                                <th>الضغط</th>
+                                <th>آخر قراءة</th>
+                                <th>التنبيهات النشطة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for line in f.lines %}
+                            {% for eq in line.equipments %}
+                            <tr>
+                                <td>{{ line.name }}</td>
+                                <td>
+                                    <div style="font-weight: 700;">{{ eq.name }}</div>
+                                    {% if eq.code %}<small style="color: var(--color-muted); display: block;">{{ eq.code }}</small>{% endif %}
+                                </td>
+                                <td dir="ltr">
+                                    {% if eq.temperature is not None %}
+                                        <span style="font-weight: 600;">{{ eq.temperature }} °C</span>
+                                    {% else %}
+                                        <span style="color: var(--color-muted);">—</span>
+                                    {% endif %}
+                                </td>
+                                <td dir="ltr">
+                                    {% if eq.humidity is not None %}
+                                        <span style="font-weight: 600;">{{ eq.humidity }} %</span>
+                                    {% else %}
+                                        <span style="color: var(--color-muted);">—</span>
+                                    {% endif %}
+                                </td>
+                                <td dir="ltr">
+                                    {% if eq.pressure is not None %}
+                                        <span style="font-weight: 600;">{{ eq.pressure }} Bar</span>
+                                    {% else %}
+                                        <span style="color: var(--color-muted);">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if eq.last_reading_at %}
+                                        <small style="color: var(--color-muted);">{{ eq.last_reading_at|timesince }} مضت</small>
+                                    {% else %}
+                                        <small style="color: var(--color-muted);">بانتظار قراءة</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% for a in eq.active_alerts %}
+                                        {% if a.severity == 'critical' or a.severity == 'high' %}
+                                            <span class="sa-badge alert-critical">{{ a.get_alert_type_display }} ({{ a.get_severity_display }})</span>
+                                        {% else %}
+                                            <span class="sa-badge" style="background-color: #333; color: #aaa;">{{ a.get_alert_type_display }} ({{ a.get_severity_display }})</span>
+                                        {% endif %}
+                                    {% empty %}
+                                        <span class="sa-badge bg-success-dim text-success">مستقرة</span>
+                                    {% endfor %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td>{{ line.name }}</td>
+                                <td colspan="6" style="color: var(--color-muted);">لا توجد معدات في هذا الخط</td>
+                            </tr>
+                            {% endfor %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div style="padding: 16px; color: var(--color-muted);">لا توجد خطوط إنتاج في هذا المصنع بعد.</div>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div style="padding: 16px; color: var(--color-muted);">لا توجد مصانع بعد.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const accordionCards = document.querySelectorAll('.accordion-card');
+        accordionCards.forEach(card => {
+            const btn = card.querySelector('.accordion-header-btn');
+            const content = card.querySelector('.accordion-body-content');
+            btn.addEventListener('click', function () {
+                const isOpen = card.classList.contains('is-open');
+                if (!isOpen) {
+                    card.classList.add('is-open');
+                    content.style.maxHeight = content.scrollHeight + 'px';
+                } else {
+                    card.classList.remove('is-open');
+                    content.style.maxHeight = null;
+                }
+            });
+        });
+
+        const searchInput = document.getElementById('userSearchInput');
+        const tableRows = document.querySelectorAll('#usersTable tbody tr');
+
+        if (searchInput) {
+            searchInput.addEventListener('keyup', function (e) {
+                const term = e.target.value.toLowerCase();
+                tableRows.forEach(row => {
+                    const text = row.textContent.toLowerCase();
+                    row.style.display = text.includes(term) ? '' : 'none';
+                });
+            });
+        }
+    });
+</script>
+<script>
+    function deleteRow(button) {
+        Swal.fire({
+            title: 'هل أنت متأكد؟',
+            text: "سيتم إزالة هذا المصنع من الواجهة مؤقتاً!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'نعم، إزالة',
+            cancelButtonText: 'إلغاء',
+            reverseButtons: true
+        }).then((result) => {
+            if (result.isConfirmed) {
+                let row = button.closest('tr');
+                if (row) {
+                    row.remove();
+                }
+                Swal.fire({
+                    title: 'تمت الإزالة!',
+                    text: 'تم إخفاء المصنع من الواجهة بنجاح.',
+                    icon: 'success',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+            }
+        });
+    }
+</script>
+<script src="{% static 'home/dashboard.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}خدماتنا | FactoryTwin Ksa{% endblock %}
+
+{% block extra_css %}
+{% if user.is_authenticated %}<link rel="stylesheet" href="{% static 'home/dashboard.css' %}">{% endif %}
+<link rel="stylesheet" href="{% static 'home/services.css' %}">
+<script>document.documentElement.classList.add('js');</script>
+{% endblock %}
+
+
+{% block content %}
+
+<!-- ===== رأس الصفحة (مضغوط) ===== -->
+<section class="svc-top">
+    <span class="svc-blob" aria-hidden="true"></span>
+
+    <div class="container">
+        <nav class="svc-crumbs" aria-label="مسار التنقل" data-anim style="--d:0ms">
+            <a href="{% if user.is_authenticated %}{% url 'home:dashboard' %}{% else %}{% url 'home:landing' %}{% endif %}">الرئيسية</a>
+            <i class="ti ti-chevron-left" aria-hidden="true"></i>
+            <span>الخدمات</span>
+        </nav>
+
+        <div class="svc-title" data-anim style="--d:90ms">
+            <h1>خدماتنا</h1>
+            <p>حلول متكاملة للأتمتة والقياس والصيانة، تغطي احتياجات مصنعك من الفكرة حتى التشغيل.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ===== الخدمات ===== -->
+<section class="svc-section">
+    <div class="container">
+        <div class="svc-grid">
+
+            {% for svc in services %}
+            <div class="svc-item reveal" style="--i: {{ forloop.counter0 }}">
+                <article class="svc-card">
+
+                    <div class="svc-media">
+                        <span class="svc-media-ph" aria-hidden="true">
+                            <i class="ti ti-photo"></i>
+                        </span>
+                        <img src="{% static 'img/services/'|add:svc.slug|add:'.jpg' %}"
+                             alt="{{ svc.title }}" loading="lazy" onerror="this.remove()">
+                    </div>
+
+                    <div class="svc-body">
+                        <div class="svc-head">
+                            <span class="svc-icon" aria-hidden="true"><i class="ti ti-{{ svc.icon }}"></i></span>
+                            <h2>{{ svc.title }}</h2>
+                        </div>
+                        <p>{{ svc.desc }}</p>
+
+                    </div>
+
+                </article>
+            </div>
+            {% endfor %}
+
+        </div>
+    </div>
+</section>
+
+<!-- ===== شريط التواصل ===== -->
+<section class="svc-cta">
+    <span class="svc-cta-ring svc-cta-ring-a" aria-hidden="true"></span>
+    <span class="svc-cta-ring svc-cta-ring-b" aria-hidden="true"></span>
+
+    <div class="container svc-cta-inner reveal">
+        <div class="svc-cta-text">
+            <h2>عندك مشروع في بالك؟</h2>
+            <p>أخبرنا عن منشأتك وسنجهّز لك عرضاً خلال يوم عمل.</p>
+        </div>
+        <a href="{{ contact_mailto }}" class="btn btn-light btn-lg svc-cta-btn">
+            <i class="ti ti-send" aria-hidden="true"></i>
+            تواصل مع فريقنا
+        </a>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+{% if user.is_authenticated %}<script src="{% static 'home/dashboard.js' %}"></script>{% endif %}
+<script src="{% static 'home/services.js' %}"></script>
+{% endblock %}

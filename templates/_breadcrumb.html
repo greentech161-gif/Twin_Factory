@@ -1,0 +1,42 @@
+{% comment %}
+مسار التنقل تحت الهيدر. صفحة المعدات فيها مسارها الخاص فما نضيفها هنا.
+{% endcomment %}
+{% with vn=request.resolver_match.view_name %}
+{% if user.is_authenticated %}
+  {% if is_platform_owner %}{% url 'home:super_admin' as home_url %}{% else %}{% url 'home:dashboard' as home_url %}{% endif %}
+{% else %}
+  {% url 'home:landing' as home_url %}
+{% endif %}
+{% if vn == 'home:alerts' %}
+  {% include "_crumb.html" with label="التنبيهات" %}
+{% elif vn == 'home:realtime_data' %}
+  {% include "_crumb.html" with label="البيانات اللحظية" %}
+{% elif vn == 'home:add_line' %}
+  {% include "_crumb.html" with label="إضافة خط إنتاج" %}
+{% elif vn == 'home:add_equipment' %}
+  {% include "_crumb.html" with label="إضافة معدة" %}
+{% elif vn == 'home:add_factory' %}
+  {% include "_crumb.html" with label="إعداد المصنع" %}
+{% elif vn == 'home:ai_assistant' %}
+  {% include "_crumb.html" with label="المساعد الذكي" %}
+{% elif vn == 'home:services' %}
+  {% include "_crumb.html" with label="الخدمات" %}
+{% elif vn == 'accounts:profile' %}
+  {% include "_crumb.html" with label="الملف الشخصي" %}
+{% elif vn == 'complaints:my_complaints' %}
+  {% include "_crumb.html" with label="بلاغاتي" %}
+{% elif vn == 'complaints:submit' %}
+  {% include "_crumb.html" with label="رفع بلاغ" %}
+{% elif vn == 'complaints:detail' %}
+  {% url 'complaints:my_complaints' as p_url %}
+  {% include "_crumb.html" with label="تفاصيل البلاغ" parent_label="بلاغاتي" parent_url=p_url %}
+{% elif vn == 'complaints:manager_list' %}
+  {% include "_crumb.html" with label="إدارة البلاغات" %}
+{% elif vn == 'complaints:manager_detail' %}
+  {% url 'complaints:manager_list' as p_url %}
+  {% include "_crumb.html" with label="معالجة البلاغ" parent_label="إدارة البلاغات" parent_url=p_url %}
+{% elif vn == 'audit:log' %}
+  {% url 'home:super_admin' as p_url %}
+  {% include "_crumb.html" with label="سجل التدقيق" parent_label="لوحة السوبر أدمن" parent_url=p_url %}
+{% endif %}
+{% endwith %}

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}شكوى جديدة{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'complaints/complaints.css' %}">
+{% endblock %}
+
+{% block header %}
+{% include "complaints/_header.html" with active="new" %}
+{% endblock %}
+
+{% block content %}
+<div class="cp-wrap" dir="rtl">
+    <div class="cp-page" style="max-width: 760px;">
+
+        <div class="cp-head">
+            <div>
+                <h1>رفع طلب صيانة جديد</h1>
+                <p>اكتب المشكلة بوضوح وسيصل طلبك لفريق الصيانة.</p>
+            </div>
+            <a href="{% url 'complaints:my_complaints' %}" class="cp-btn cp-btn--ghost">
+                <i class="ti ti-arrow-right"></i> الرجوع إلى قائمة الطلبات
+            </a>
+        </div>
+
+        {% if form.non_field_errors %}
+        <div class="cp-alert cp-alert--error">
+            <i class="ti ti-alert-circle"></i>
+            {{ form.non_field_errors.0 }}
+        </div>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data" class="cp-card cp-form">
+            {% csrf_token %}
+
+            <div class="cp-field">
+                <label for="{{ form.equipment.id_for_label }}">المعدة</label>
+                {{ form.equipment }}
+                {% if form.equipment.errors %}<div class="cp-error">{{ form.equipment.errors.0 }}</div>{% endif %}
+                {% if not form.fields.equipment.queryset.exists %}
+                <div class="cp-hint">لا توجد معدات مسجلة لمصنعك حالياً.</div>
+                {% endif %}
+            </div>
+
+            <div class="cp-field">
+                <label for="{{ form.title.id_for_label }}">عنوان طلب الصيانة</label>
+                {{ form.title }}
+                {% if form.title.errors %}<div class="cp-error">{{ form.title.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="cp-field">
+                <label for="{{ form.description.id_for_label }}">وصف المشكلة</label>
+                {{ form.description }}
+                {% if form.description.errors %}<div class="cp-error">{{ form.description.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="cp-field">
+                <span class="cp-label">الأولوية</span>
+                <div class="cp-priority">
+                    {{ form.priority }}
+                </div>
+                {% if form.priority.errors %}<div class="cp-error">{{ form.priority.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="cp-field">
+                <span class="cp-label">صورة للمشكلة (اختياري)</span>
+                <div class="cp-drop" id="cpDrop">
+                    {{ form.image }}
+                    <img class="cp-drop-preview" id="cpPreview" alt="معاينة الصورة">
+                    <div class="cp-drop-text">
+                        <i class="ti ti-photo-up"></i>
+                        <div><strong>اضغط لاختيار صورة</strong> أو اسحبها هنا</div>
+                        <small>PNG أو JPG بحد أقصى 5 ميجا</small>
+                    </div>
+                </div>
+                {% if form.image.errors %}<div class="cp-error">{{ form.image.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="cp-form-actions">
+                <a href="{% url 'complaints:my_complaints' %}" class="cp-btn cp-btn--ghost">إلغاء</a>
+                <button type="submit" class="cp-btn cp-btn--primary">
+                    <i class="ti ti-send"></i>إرسال طلب الصيانة
+                </button>
+            </div>
+        </form>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        var drop = document.getElementById('cpDrop');
+        var input = drop.querySelector('input[type="file"]');
+        var preview = document.getElementById('cpPreview');
+
+        input.setAttribute('accept', 'image/*');
+
+        input.addEventListener('change', function () {
+            var file = input.files && input.files[0];
+            if (!file) {
+                drop.classList.remove('has-file');
+                return;
+            }
+            preview.src = URL.createObjectURL(file);
+            drop.classList.add('has-file');
+        });
+
+        ['dragenter', 'dragover'].forEach(function (ev) {
+            drop.addEventListener(ev, function () { drop.classList.add('is-over'); });
+        });
+        ['dragleave', 'drop'].forEach(function (ev) {
+            drop.addEventListener(ev, function () { drop.classList.remove('is-over'); });
+        });
+    })();
+</script>
+{% endblock %}

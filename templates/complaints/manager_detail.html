@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+{% load static tz %}
+
+{% block title %}معالجة الطلب #{{ complaint.pk }} | {{ complaint.title }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'complaints/complaints.css' %}">
+<style>
+    .mgr-head-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .cp-btn--gtech {
+        background: #081C2D;
+        color: #ffffff;
+        box-shadow: 0 6px 16px rgba(8, 28, 45, 0.22);
+    }
+
+    .cp-btn--gtech:hover {
+        background: #1F7A63;
+        color: #ffffff;
+    }
+
+    .mgr-gtech-card {
+        background: linear-gradient(135deg, #081C2D 0%, #12344d 100%);
+        color: #ffffff;
+        border-radius: 14px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .mgr-gtech-card small {
+        color: rgba(255, 255, 255, 0.82);
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .mgr-gtech-card .cp-btn--gtech-light {
+        background: #1F7A63;
+        color: #ffffff;
+        justify-content: center;
+        width: 100%;
+        border: 0;
+    }
+
+    .mgr-gtech-card .cp-btn--gtech-light:hover {
+        background: #17614f;
+        color: #ffffff;
+    }
+
+    .mgr-status-box {
+        background: var(--color-bg);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-sm);
+        padding: 14px;
+        margin-top: 4px;
+    }
+
+    .mgr-status-btns {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 10px;
+    }
+
+    .mgr-status-btn {
+        width: 100%;
+        justify-content: space-between;
+        padding: 10px 14px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--color-border);
+        background: var(--color-surface);
+        font-family: inherit;
+        font-size: 14.5px;
+        font-weight: 500;
+        color: var(--color-dark);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        transition: all .15s;
+    }
+
+    .mgr-status-btn:hover {
+        border-color: var(--color-primary);
+        color: var(--color-primary);
+    }
+
+    .mgr-status-btn.is-current {
+        background: var(--color-primary);
+        border-color: var(--color-primary);
+        color: #ffffff;
+        font-weight: 700;
+        cursor: default;
+    }
+</style>
+{% endblock %}
+
+{% block header %}
+{% include "complaints/_header.html" with active="manage" %}
+{% endblock %}
+
+{% block content %}
+<div class="cp-wrap" dir="rtl">
+    <div class="cp-page">
+
+        <div class="cp-head">
+            <div>
+                <h1>مراجعة طلب الصيانة #{{ complaint.pk }}</h1>
+                <p>تفاصيل البلاغ المرفوع من فريق التشغيل وإجراءات المتابعة.</p>
+            </div>
+            <div class="mgr-head-actions">
+                <a href="{{ gtech_mailto }}" class="cp-btn cp-btn--gtech">
+                    <i class="ti ti-mail-forward"></i> إرسال إلى G-Tech
+                </a>
+                <a href="{% url 'complaints:manager_list' %}" class="cp-btn cp-btn--ghost">
+                    <i class="ti ti-arrow-right"></i> الرجوع إلى لوحة المتابعة
+                </a>
+            </div>
+        </div>
+
+        {% if messages %}
+        {% for message in messages %}
+        <div class="cp-alert {% if message.tags == 'error' %}cp-alert--error{% endif %}">
+            <i class="ti ti-circle-check"></i> {{ message }}
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        {% timezone "Asia/Riyadh" %}
+        <div class="cp-detail">
+
+            <div class="cp-card cp-detail-main">
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
+                    <span class="cp-badge cp-badge--{{ complaint.status }}">{{ complaint.get_status_display }}</span>
+                    <span class="cp-prio cp-prio--{{ complaint.priority }}">{{ complaint.get_priority_display }}</span>
+                </div>
+                <h2>{{ complaint.title }}</h2>
+                <div class="cp-detail-text">{{ complaint.description }}</div>
+
+                {% if complaint.image %}
+                <a href="{{ complaint.image.url }}" target="_blank" title="عرض الصورة بالحجم الكامل">
+                    <img src="{{ complaint.image.url }}" alt="{{ complaint.title }}" class="cp-detail-img">
+                </a>
+                {% endif %}
+            </div>
+
+            <div class="cp-card cp-side">
+                <!-- تصعيد الطلب إلى فريق G-Tech -->
+                <div class="mgr-gtech-card">
+                    <strong style="font-size: 15px; display: flex; align-items: center; gap: 6px;">
+                        <i class="ti ti-headset"></i> الدعم الفني الخارجي (G-Tech)
+                    </strong>
+                    <small>ارفع تفاصيل هذا البلاغ مباشرة إلى البريد الرسمي لفريق الصيانة في G-Tech.</small>
+                    <a href="{{ gtech_mailto }}" class="cp-btn cp-btn--gtech-light">
+                        <i class="ti ti-send"></i> رفع الطلب إلى info@gtech-a.com
+                    </a>
+                </div>
+
+                <div class="cp-meta">
+                    <small>مقدّم البلاغ (العامل)</small>
+                    <strong><i class="ti ti-user" style="color:var(--color-primary);"></i> {{
+                        complaint.user.get_full_name|default:complaint.user.username }}</strong>
+                </div>
+                <div class="cp-meta">
+                    <small>المعدة المتأثرة</small>
+                    <strong>{{ complaint.equipment|default:"بدون معدة" }}</strong>
+                </div>
+                {% if complaint.equipment and complaint.equipment.production_line or complaint.equipment.factory %}
+                <div class="cp-meta">
+                    <small>خط الإنتاج / المصنع</small>
+                    <strong>
+                        {% if complaint.equipment.production_line %}
+                        {{ complaint.equipment.production_line.name }}
+                        {% if complaint.equipment.production_line.factory %} — {{
+                        complaint.equipment.production_line.factory.name }}{% endif %}
+                        {% else %}
+                        بدون خط إنتاج{% if complaint.equipment.factory %} — {{ complaint.equipment.factory.name }}{%endif %}
+                        {% endif %}
+                    </strong>
+                </div>
+                {% endif %}
+                <div class="cp-meta">
+                    <small>تاريخ الرفع</small>
+                    <strong>{{ complaint.created_at|date:"Y/m/d - H:i" }}</strong>
+                </div>
+                <div class="cp-meta">
+                    <small>آخر تحديث</small>
+                    <strong>{{ complaint.updated_at|date:"Y/m/d - H:i" }}</strong>
+                </div>
+
+                <!-- تحديث حالة الطلب -->
+                <div class="mgr-status-box">
+                    <small style="color: var(--color-dark); font-weight:700;">تحديث حالة الطلب</small>
+                    <form method="post" action="{% url 'complaints:update_status' complaint.pk %}"
+                        class="mgr-status-btns">
+                        {% csrf_token %}
+                        {% for val, label in status_choices %}
+                        <button type="submit" name="status" value="{{ val }}"
+                            class="mgr-status-btn {% if complaint.status == val %}is-current{% endif %}" {% if
+                            complaint.status==val %}disabled{% endif %}>
+                            <span>{{ label }}</span>
+                            {% if complaint.status == val %}
+                            <i class="ti ti-check"></i>
+                            {% else %}
+                            <i class="ti ti-arrow-left"></i>
+                            {% endif %}
+                        </button>
+                        {% endfor %}
+                    </form>
+                </div>
+
+                <div style="margin-top: 8px;">
+                    <small style="color: var(--cp-muted);">مراحل التنفيذ</small>
+                    <ul class="cp-steps">
+                        <li class="{% if complaint.status == 'new' %}is-current{% else %}is-done{% endif %}">جديدة</li>
+                        <li
+                            class="{% if complaint.status == 'in_progress' %}is-current{% elif complaint.status == 'done' %}is-done{% endif %}">
+                            قيد المعالجة</li>
+                        <li class="{% if complaint.status == 'done' %}is-done is-current{% endif %}">تمت</li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+        {% endtimezone %}
+
+    </div>
+</div>
+{% endblock %}

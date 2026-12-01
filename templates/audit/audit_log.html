@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% load static tz %}
+
+{% block title %}سجل التدقيق{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'home/super_admin.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
+{% endblock %}
+
+
+{% block content %}
+<div class="sa-container">
+    <div class="sa-header-text d-flex justify-content-between align-items-start flex-wrap gap-3">
+        <div>
+            <h2 class="fw-bold">سجل التدقيق</h2>
+            <p class="text-muted">جميع العمليات المهمة في النظام: من نفّذها ومتى ({{ total }} عملية)</p>
+        </div>
+        <a href="{% url 'home:super_admin' %}" class="btn btn-light border rounded-pill px-4 text-dark">
+            العودة للوحة الإدارة
+        </a>
+    </div>
+
+    <div class="sa-card mb-5">
+        <div class="p-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-3"
+            style="background-color: #ffffff !important;">
+            <div class="d-flex align-items-center gap-2">
+                <a href="?source=all{% if q %}&q={{ q|urlencode }}{% endif %}"
+                    class="btn btn-sm px-4 rounded-pill {% if source == 'all' %}btn-success{% else %}btn-light border text-dark{% endif %}">الكل</a>
+                <a href="?source=manual{% if q %}&q={{ q|urlencode }}{% endif %}"
+                    class="btn btn-sm px-4 rounded-pill {% if source == 'manual' %}btn-success{% else %}btn-light border text-dark{% endif %}">يدوي</a>
+                <a href="?source=auto{% if q %}&q={{ q|urlencode }}{% endif %}"
+                    class="btn btn-sm px-4 rounded-pill {% if source == 'auto' %}btn-success{% else %}btn-light border text-dark{% endif %}">تلقائي</a>
+            </div>
+
+            <form method="get" class="search-box position-relative" style="min-width: 280px;">
+                <input type="hidden" name="source" value="{{ source }}">
+                <input type="text" name="q" value="{{ q }}"
+                    class="form-control form-control-sm pe-5 ps-3 bg-white text-dark border rounded-pill"
+                    placeholder="ابحث بالعملية أو المستخدم">
+                <i class="ti ti-search position-absolute top-50 end-0 translate-middle-y me-3 text-muted"></i>
+            </form>
+        </div>
+
+        <div class="table-responsive">
+            <table class="sa-table">
+                <thead>
+                    <tr>
+                        <th>العملية</th>
+                        <th>المستخدم</th>
+                        <th>التاريخ والوقت</th>
+                        <th>المصدر</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in page %}
+                    <tr>
+                        <td>{{ log.action }}</td>
+                        <td>
+                            {% if log.user_name %}{{ log.user_name }}{% else %}<span class="text-muted">النظام</span>{% endif %}
+                        </td>
+                        <td>{% timezone "Asia/Riyadh" %}{{ log.created_at|date:"Y/m/d H:i" }}{% endtimezone %}</td>
+                        <td>
+                            {% if log.source == 'auto' %}
+                            <span class="sa-badge bg-dark-dim text-muted"
+                                style="background-color: #333; color: #aaa;">تلقائي</span>
+                            {% else %}
+                            <span class="sa-badge bg-success-dim text-success">يدوي</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center text-muted p-4">لا توجد عمليات مسجلة</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page.has_other_pages %}
+        <div class="p-3 d-flex justify-content-center align-items-center gap-3">
+            {% if page.has_previous %}
+            <a class="btn btn-sm btn-light border rounded-pill px-4 text-dark"
+                href="?source={{ source }}&q={{ q|urlencode }}&page={{ page.previous_page_number }}">السابق</a>
+            {% endif %}
+            <span class="text-muted">صفحة {{ page.number }} من {{ page.paginator.num_pages }}</span>
+            {% if page.has_next %}
+            <a class="btn btn-sm btn-light border rounded-pill px-4 text-dark"
+                href="?source={{ source }}&q={{ q|urlencode }}&page={{ page.next_page_number }}">التالي</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'home/dashboard.js' %}"></script>
+{% endblock %}

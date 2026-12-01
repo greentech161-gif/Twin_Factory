@@ -1,0 +1,388 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}المعدات{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'home/equipment.css' %}">
+{% endblock %}
+
+
+{% block content %}
+
+<main class="container equipment-page">
+
+    <!-- Page Header -->
+    <nav class="equipment-crumbs">
+        <a href="{% url 'home:dashboard' %}">الرئيسية</a>
+        <i class="ti ti-chevron-left"></i>
+        <span>المعدات</span>
+    </nav>
+
+    {% if factories %}
+    <section class="production-lines-section">
+        <div class="section-header">
+            <div>
+                <h2>المصانع</h2>
+                <p>إدارة بيانات المصانع المرتبطة بحسابك</p>
+            </div>
+            {% if can_add_assets %}
+            <a href="{% url 'home:add_factory' %}" class="btn btn-primary">
+                <i class="ti ti-plus"></i>
+                إضافة مصنع
+            </a>
+            {% endif %}
+        </div>
+        <div class="production-lines-grid">
+            {% for factory in factories %}
+            <div class="production-line-card">
+                <div class="line-card-info">
+                    <h3>{{ factory.name }}</h3>
+                    <p>
+                        <i class="fas fa-location-dot"></i>
+                        {{ factory.location|default:"لم يتم تحديد الموقع" }}
+                    </p>
+                </div>
+                {% if can_add_assets %}
+                <div class="line-card-footer">
+                    <a href="{% url 'home:edit_factory' factory.pk %}" class="btn btn-outline btn-sm">
+                        <i class="ti ti-edit"></i> تعديل المصنع
+                    </a>
+                    <form method="post" action="{% url 'home:delete_factory' factory.pk %}"
+                        class="js-delete-factory-form" data-factories-count="{{ factories|length }}"
+                        data-factory-name="{{ factory.name }}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline btn-sm">
+                            <i class="ti ti-trash"></i> حذف
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="production-lines-section">
+        <div class="section-header">
+            <div>
+                <h2>خطوط الإنتاج</h2>
+                <p>إدارة ومتابعة خطوط الإنتاج والمعدات التابعة لها</p>
+            </div>
+
+            {% if can_add_assets %}
+            <a href="{% url 'home:add_line' %}" class="add-line-btn">
+                <span>+</span>
+                إضافة خط إنتاج
+            </a>
+            {% endif %}
+        </div>
+
+        <div class="production-lines-grid">
+            {% for line in production_lines %}
+
+            <div class="production-line-card">
+
+                <div class="line-card-top">
+                    <div class="line-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 21V8l7 4V8l7 4V4h4v17H3Z" />
+                            <path d="M7 21v-4h3v4" />
+                            <path d="M14 16h2" />
+                            <path d="M14 19h2" />
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="line-card-info">
+                    <h3>{{ line.name }}</h3>
+                    <p class="text-primary mb-1">المصنع: {{ line.factory.name|default:"غير محدد" }}</p>
+                    <p>
+                        <i class="fas fa-location-dot"></i>
+                        {{ line.location|default:"لم يتم تحديد الموقع" }}
+                    </p>
+                </div>
+
+                <div class="line-card-footer">
+                    <div>
+                        <strong>{{ line.equipment_count }}</strong>
+                        <span>المعدات المرتبطة</span>
+                    </div>
+                    {% if can_add_assets %}
+                    <a href="{% url 'home:edit_line' line.pk %}" class="btn btn-outline btn-sm">
+                        <i class="ti ti-edit"></i> تعديل
+                    </a>
+                    <form method="post" action="{% url 'home:delete_line' line.pk %}"
+                        onsubmit="return confirm('هل أنتِ متأكدة من حذف خط الإنتاج هذا؟');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline btn-sm">
+                            <i class="ti ti-trash"></i> حذف
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+
+            </div>
+
+            {% empty %}
+
+            <div class="lines-empty-state">
+                <i class="fas fa-industry"></i>
+                <h3>لا توجد خطوط إنتاج</h3>
+                {% if can_add_assets %}
+                <p>ابدئي بإضافة أول خط إنتاج إلى النظام.</p>
+                <a href="{% url 'home:add_line' %}" class="add-line-btn">
+                    + إضافة خط إنتاج
+                </a>
+                {% else %}
+                <p>لا توجد خطوط إنتاج مضافة حالياً.</p>
+                {% endif %}
+            </div>
+
+            {% endfor %}
+        </div>
+
+    </section>
+    <section class="equipment-header">
+
+        <div>
+            <h1>المعدات</h1>
+            <p>إدارة واستعراض جميع المعدات المسجلة في المصنع.</p>
+        </div>
+
+        {% if can_add_assets %}
+        <a href="{% url 'home:add_equipment' %}" class="btn btn-primary">
+            <i class="ti ti-plus"></i>
+            إضافة معدة
+        </a>
+        {% endif %}
+
+    </section>
+
+    <!-- Equipment Statistics -->
+    <section class="equipment-stats">
+
+        <div class="equipment-stat-card">
+            <div class="equipment-stat-icon">
+                <i class="ti ti-cpu"></i>
+            </div>
+
+            <div>
+                <span>إجمالي المعدات</span>
+                <strong>{{ equipment_count }}</strong>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- Equipment List -->
+    <section class="equipment-list-section">
+
+        <div class="equipment-list-heading">
+            <div>
+                <h2>قائمة المعدات</h2>
+                <p>جميع المعدات المسجلة في النظام</p>
+            </div>
+
+            <span class="equipment-total">
+                {{ equipment_count }} معدة
+            </span>
+        </div>
+
+        {% if equipments %}
+
+        <div class="equipment-grid">
+
+            {% for equipment in equipments %}
+
+            <article class="equipment-card">
+
+                <div class="equipment-card-header">
+
+                    <div class="equipment-card-icon">
+                        <i class="ti ti-settings"></i>
+                    </div>
+
+                    <div class="equipment-card-title">
+                        <h3>{{ equipment.name }}</h3>
+
+                        <span>
+                            {% if equipment.code %}
+                            {{ equipment.code }}
+                            {% else %}
+                            بدون رمز
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="equipment-card-divider"></div>
+                <div class="equipment-details">
+
+                    <div class="equipment-detail">
+                        <i class="ti ti-category"></i>
+                        <div>
+                            <span>نوع المعدة</span>
+                            <strong>
+                                {{ equipment.equipment_type|default:"غير محدد" }}
+                            </strong>
+                        </div>
+                    </div>
+                    <div class="equipment-detail">
+                        <i class="ti ti-building-factory-2"></i>
+                        <div>
+                            <span>خط الإنتاج</span>
+                            <strong>
+                                {% if equipment.production_line %}
+                                {{ equipment.production_line.name }}
+                                {% else %}
+                                بدون خط
+                                {% endif %}
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="equipment-detail">
+                        <i class="ti ti-map-pin"></i>
+                        <div>
+                            <span>الموقع</span>
+                            <strong>
+                                {{ equipment.location|default:"غير محدد" }}
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="equipment-detail">
+                        <i class="ti ti-bolt"></i>
+                        <div>
+                            <span>القدرة</span>
+                            <strong>
+                                {% if equipment.power_kw %}
+                                {{ equipment.power_kw }} kW
+                                {% else %}
+                                غير محددة
+                                {% endif %}
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="equipment-detail">
+                        <i class="ti ti-calendar"></i>
+                        <div>
+                            <span>تاريخ التركيب</span>
+                            <strong>
+                                {{ equipment.installation_date|date:"Y/m/d"|default:"غير محدد" }}
+                            </strong>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="equipment-card-footer"
+                    style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                    <span>
+                        <i class="ti ti-clock"></i>
+                        تاريخ الإضافة:
+                        {{ equipment.created_at|date:"Y/m/d" }}
+                    </span>
+                    {% if can_add_assets %}
+                    <a href="{% url 'home:edit_equipment' equipment.pk %}" class="btn btn-outline btn-sm">
+                        <i class="ti ti-edit"></i> تعديل
+                    </a>
+                    <form method="post" action="{% url 'home:delete_equipment' equipment.pk %}"
+                        onsubmit="return confirm('هل أنتِ متأكدة من حذف هذه المعدة؟');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline btn-sm">
+                            <i class="ti ti-trash"></i> حذف
+                        </button>
+                    </form>
+                    {% endif %}
+                    <a href="{% url 'home:equipment_report' equipment.pk %}"
+                        class="btn btn-outline btn-sm equipment-report-btn">
+                        <i class="ti ti-file-download"></i>
+                        تقرير PDF
+                    </a>
+                </div>
+            </article>
+
+            {% endfor %}
+        </div>
+
+        {% else %}
+
+        <!-- Empty State -->
+        <div class="equipment-empty">
+
+            <div class="equipment-empty-icon">
+                <i class="ti ti-package"></i>
+            </div>
+
+            <h3>لا توجد معدات حتى الآن</h3>
+
+            {% if can_add_assets %}
+            <p>
+                لم تتم إضافة أي معدات بعد.
+                ابدئي بإضافة أول معدة إلى المصنع.
+            </p>
+
+            <a href="{% url 'home:add_equipment' %}" class="btn btn-primary">
+                <i class="ti ti-plus"></i>
+                إضافة أول معدة
+            </a>
+            {% else %}
+            <p>لا توجد معدات مضافة حالياً.</p>
+            {% endif %}
+        </div>
+
+        {% endif %}
+
+    </section>
+
+</main>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'home/dashboard.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const forms = document.querySelectorAll('.js-delete-factory-form');
+
+        forms.forEach(function (form) {
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+
+                const count = parseInt(form.dataset.factoriesCount || '0', 10);
+                const factoryName = form.dataset.factoryName || 'هذا المصنع';
+
+                let htmlMessage = `سيتم حذف المصنع <strong>"${factoryName}"</strong> نهائياً.`;
+                if (count <= 1) {
+                    htmlMessage += `<br><br><span style="color:#b91c1c; font-weight:600;">
+                    تنبيه: هذا هو المصنع الوحيد المرتبط بحسابك؛ بعد حذفه سيتم توجيهك إلى صفحة إضافة مصنع جديد.
+                </span>`;
+                }
+
+                Swal.fire({
+                    title: 'تأكيد حذف المصنع',
+                    html: htmlMessage,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'نعم، احذف',
+                    cancelButtonText: 'إلغاء',
+                    confirmButtonColor: '#dc2626',
+                    cancelButtonColor: '#6b7280',
+                    reverseButtons: true
+                }).then(function (result) {
+                    if (result.isConfirmed) {
+                        form.submit();
+                    }
+                });
+            });
+        });
+    });
+</script>
+{% endblock %}

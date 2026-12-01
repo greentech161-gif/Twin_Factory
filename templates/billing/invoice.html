@@ -1,0 +1,118 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{ page_title }} | G-Tech Nexus</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'billing/invoice.css' %}">
+</head>
+<body>
+  <main class="page">
+
+    <header class="page-head">
+      <div>
+        <h1>{{ page_title }}</h1>
+        <p>{{ factory_name }} – كل خطوط الإنتاج والمعدات</p>
+      </div>
+      <div class="months" id="months" role="group" aria-label="اختيار الشهر"></div>
+    </header>
+
+    <div class="layout">
+
+      <!-- العمود الجانبي: توزيع الاستهلاك + أزرار الفاتورة -->
+      <section class="card side" aria-labelledby="consTitle" aria-live="polite">
+        <div class="card-head">
+          <h2 id="consTitle">استهلاك الطاقة</h2>
+          <small id="monthLabel">—</small>
+        </div>
+
+        <div class="donut" id="donutWrap">
+          <svg viewBox="0 0 200 200" id="donut" aria-hidden="true"></svg>
+          <div class="donut-center" dir="ltr">
+            <span class="donut-num" id="totalKwh">0</span>
+            <span class="donut-unit">kWh</span>
+          </div>
+        </div>
+
+        <ul class="legend" id="legend"></ul>
+
+        <div class="actions">
+          <a class="btn btn-primary" id="pdfBtn" href="#" download>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+            تحميل الفاتورة PDF
+          </a>
+          <button class="btn btn-ghost" id="shareBtn" type="button" aria-label="مشاركة التقرير">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- العمود الرئيسي -->
+      <div class="main">
+
+        <div class="kpis">
+          <article class="kpi kpi-emerald">
+            <p class="kpi-lbl">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
+              التكلفة التقديرية
+            </p>
+            <p class="kpi-big"><span id="totalCost">0</span><small>ر.س</small></p>
+            <p class="kpi-foot" id="rateTxt"></p>
+          </article>
+
+          <article class="kpi kpi-navy">
+            <p class="kpi-lbl">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>
+              التغيّر عن الشهر السابق
+            </p>
+            <p class="kpi-big" id="delta" dir="ltr">—</p>
+            <p class="kpi-foot" id="deltaTxt"></p>
+          </article>
+
+          <article class="kpi kpi-mint">
+            <p class="kpi-lbl">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              ساعات التشغيل
+            </p>
+            <p class="kpi-big"><span id="totalHours">0</span><small>ساعة</small></p>
+            <p class="kpi-foot">إجمالي كل المعدات</p>
+          </article>
+        </div>
+
+        <section class="card" aria-labelledby="eqTitle">
+          <div class="card-head"><h2 id="eqTitle">ساعات التشغيل حسب المعدة</h2></div>
+          <div class="equip" id="equip"></div>
+        </section>
+
+        <section class="card" aria-labelledby="archTitle">
+          <div class="card-head">
+            <h2 id="archTitle">الأرشيف السابق</h2>
+            
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>الشهر</th><th>الاستهلاك</th><th>التكلفة</th><th>التغيّر</th><th>الحالة</th><th><span class="sr-only">إجراءات</span></th>
+                </tr>
+              </thead>
+              <tbody id="archiveList"></tbody>
+            </table>
+          </div>
+
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  {{ invoice_data|json_script:"invoice-data" }}
+  <script src="{% static 'billing/invoice.js' %}"></script>
+</body>
+</html>

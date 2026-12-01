@@ -1,0 +1,400 @@
+{% extends "base.html" %}
+{% load static tz %}
+
+{% block title %}إدارة طلبات الصيانة | مدير المصنع{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'complaints/complaints.css' %}">
+<style>
+    .mgr-kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+    .mgr-kpi {
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-md);
+        padding: 18px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: var(--shadow-sm);
+    }
+    .mgr-kpi-info small {
+        display: block;
+        color: var(--color-muted);
+        font-size: 13.5px;
+        margin-bottom: 4px;
+    }
+    .mgr-kpi-info strong {
+        font-size: 26px;
+        font-weight: 700;
+        color: var(--color-dark);
+        line-height: 1.2;
+    }
+    .mgr-kpi-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        background: var(--color-primary-light);
+        color: var(--color-primary);
+    }
+    .mgr-kpi--danger .mgr-kpi-icon {
+        background: #FDECEC;
+        color: var(--color-danger);
+    }
+    .mgr-kpi--danger strong { color: var(--color-danger); }
+    .mgr-kpi--warn .mgr-kpi-icon {
+        background: #FEF6E4;
+        color: #B47B0E;
+    }
+
+    .mgr-toolbar {
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-md);
+        padding: 14px 18px;
+        margin-bottom: 24px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: var(--shadow-sm);
+    }
+    .mgr-search {
+        flex: 1 1 260px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--color-bg);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-sm);
+        padding: 0 12px;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .mgr-search:focus-within {
+        border-color: var(--color-primary);
+        background: #fff;
+        box-shadow: 0 0 0 3px rgba(31, 122, 99, 0.12);
+    }
+    .mgr-search input {
+        border: 0;
+        background: transparent;
+        width: 100%;
+        padding: 10px 4px;
+        font-family: inherit;
+        font-size: 14.5px;
+        color: var(--color-text);
+        outline: none;
+    }
+    .mgr-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+    }
+    .mgr-select {
+        padding: 9px 14px;
+        border-radius: var(--radius-sm);
+        border: 1.5px solid var(--color-border);
+        background: var(--color-bg);
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--color-dark);
+        cursor: pointer;
+        min-width: 155px;
+        transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+    }
+    .mgr-select:hover {
+        border-color: var(--color-primary);
+        background: #fff;
+    }
+    .mgr-select:focus {
+        outline: none;
+        border-color: var(--color-primary);
+        background: #fff;
+        box-shadow: 0 0 0 3px rgba(31, 122, 99, 0.12);
+    }
+
+    .cp-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 350px));
+        gap: 22px;
+        justify-content: start;
+    }
+    .mgr-card-wrap {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+        background: var(--color-surface);
+        border-radius: var(--radius-md);
+        border: 1px solid var(--color-border);
+    }
+    .cp-thumb {
+        width: 100%;
+        height: 165px;
+        min-height: 165px;
+        max-height: 165px;
+        overflow: hidden;
+        position: relative;
+        background: linear-gradient(135deg, var(--color-primary-light), #f1f6f4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .cp-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .cp-item-body {
+        padding: 16px 18px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex: 1;
+        background: var(--color-surface);
+    }
+    .cp-item-top {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .mgr-card-actions {
+        padding: 12px 18px 16px;
+        margin-top: 0;
+        border-top: 1px solid var(--color-border);
+        background: #fafcfb;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+    .mgr-reporter {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--color-dark);
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .mgr-reporter i {
+        color: var(--color-primary);
+        font-size: 16px;
+        flex-shrink: 0;
+    }
+    .mgr-quick-form {
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+    }
+    .mgr-quick-select {
+        padding: 7px 12px;
+        font-size: 13px;
+        font-weight: 600;
+        border-radius: var(--radius-sm);
+        border: 1.5px solid var(--color-border);
+        background: var(--color-surface);
+        font-family: inherit;
+        color: var(--color-dark);
+        cursor: pointer;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .mgr-quick-select:hover,
+    .mgr-quick-select:focus {
+        outline: none;
+        border-color: var(--color-primary);
+        box-shadow: 0 0 0 3px rgba(31, 122, 99, 0.12);
+    }
+    .cp-item--critical {
+        border-right: 4px solid var(--color-danger);
+    }
+</style>
+{% endblock %}
+
+{% block header %}
+{% include "complaints/_header.html" with active="manage" %}
+{% endblock %}
+
+{% block content %}
+<div class="cp-wrap" dir="rtl">
+    <div class="cp-page">
+
+<div class="cp-head">
+            <div>
+                <h1>لوحة متابعة طلبات الصيانة</h1>
+                <p>مراجعة البلاغات الواردة من مشغلي خطوط الإنتاج وتحديد مسار المعالجة.</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                {% if can_submit_complaint %}
+                <a href="{% url 'complaints:submit' %}" class="cp-btn cp-btn--primary">
+                    <i class="ti ti-plus"></i> طلب صيانة جديد
+                </a>
+                <a href="{% url 'complaints:my_complaints' %}" class="cp-btn cp-btn--ghost">
+                    <i class="ti ti-user-check"></i> طلباتي الشخصية
+                </a>
+                {% else %}
+                <a href="{% url 'home:dashboard' %}" class="cp-btn cp-btn--ghost">
+                    <i class="ti ti-arrow-right"></i> العودة للرئيسية
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+            <div class="cp-alert {% if message.tags == 'error' %}cp-alert--error{% endif %}">
+                <i class="ti ti-circle-check"></i> {{ message }}
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- مؤشرات الأداء السريعة للمدير -->
+        <div class="mgr-kpis">
+            <div class="mgr-kpi">
+                <div class="mgr-kpi-info">
+                    <small>إجمالي البلاغات</small>
+                    <strong>{{ counts.total }}</strong>
+                </div>
+                <div class="mgr-kpi-icon"><i class="ti ti-clipboard-list"></i></div>
+            </div>
+            <div class="mgr-kpi mgr-kpi--warn">
+                <div class="mgr-kpi-info">
+                    <small>بلاغات جديدة بانتظار المراجعة</small>
+                    <strong>{{ counts.new }}</strong>
+                </div>
+                <div class="mgr-kpi-icon"><i class="ti ti-bell-ringing"></i></div>
+            </div>
+            <div class="mgr-kpi">
+                <div class="mgr-kpi-info">
+                    <small>قيد المعالجة حالياً</small>
+                    <strong>{{ counts.in_progress }}</strong>
+                </div>
+                <div class="mgr-kpi-icon"><i class="ti ti-settings-automation"></i></div>
+            </div>
+            <div class="mgr-kpi mgr-kpi--danger">
+                <div class="mgr-kpi-info">
+                    <small>أعطال حرجة نشطة</small>
+                    <strong>{{ counts.critical }}</strong>
+                </div>
+                <div class="mgr-kpi-icon"><i class="ti ti-alert-triangle"></i></div>
+            </div>
+        </div>
+
+        <!-- تبويبات الحالة -->
+        <div class="cp-tabs">
+            <a href="?status=all{% if priority != 'all' %}&priority={{ priority }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
+               class="cp-tab {% if status == 'all' or not status %}is-active{% endif %}">
+                الكل <span>{{ counts.total }}</span>
+            </a>
+            <a href="?status=new{% if priority != 'all' %}&priority={{ priority }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
+               class="cp-tab {% if status == 'new' %}is-active{% endif %}">
+                جديدة <span>{{ counts.new }}</span>
+            </a>
+            <a href="?status=in_progress{% if priority != 'all' %}&priority={{ priority }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
+               class="cp-tab {% if status == 'in_progress' %}is-active{% endif %}">
+                قيد المعالجة <span>{{ counts.in_progress }}</span>
+            </a>
+            <a href="?status=done{% if priority != 'all' %}&priority={{ priority }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
+               class="cp-tab {% if status == 'done' %}is-active{% endif %}">
+                تمت <span>{{ counts.done }}</span>
+            </a>
+        </div>
+
+        <!-- شريط البحث والفلترة بالأولوية -->
+        <form method="get" class="mgr-toolbar">
+            <input type="hidden" name="status" value="{{ status }}">
+            <div class="mgr-search">
+                <i class="ti ti-search" style="color: var(--color-muted);"></i>
+                <input type="text" name="q" value="{{ query }}" placeholder="ابحث بعنوان البلاغ، اسم المعدة، أو اسم العامل...">
+            </div>
+            <div class="mgr-filters">
+                <select name="priority" class="mgr-select" aria-label="تصفية حسب الأولوية" onchange="this.form.submit()">
+                    <option value="all" {% if priority == 'all' %}selected{% endif %}>جميع الأولويات</option>
+                    {% for val, label in priority_choices %}
+                    <option value="{{ val }}" {% if priority == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="cp-btn cp-btn--primary btn-sm">تطبيق</button>
+                {% if query or priority != 'all' or status != 'all' %}
+                <a href="{% url 'complaints:manager_list' %}" class="cp-btn cp-btn--ghost btn-sm">إعادة ضبط</a>
+                {% endif %}
+            </div>
+        </form>
+
+        {% timezone "Asia/Riyadh" %}
+        {% if complaints %}
+        <div class="cp-grid">
+            {% for c in complaints %}
+            <div class="cp-card mgr-card-wrap {% if c.priority == 'critical' and c.status != 'done' %}cp-item--critical{% endif %}">
+                <a href="{% url 'complaints:manager_detail' c.pk %}" class="cp-item" style="border:0; padding:0; box-shadow:none; border-radius:0;">
+                    <div class="cp-thumb">
+                        {% if c.image %}
+                            <img src="{{ c.image.url }}" alt="{{ c.title }}">
+                        {% else %}
+                            <i class="ti ti-tool"></i>
+                        {% endif %}
+                    </div>
+                    <div class="cp-item-body">
+                        <div class="cp-item-top">
+                            <span class="cp-badge cp-badge--{{ c.status }}">{{ c.get_status_display }}</span>
+                            <span class="cp-prio cp-prio--{{ c.priority }}">{{ c.get_priority_display }}</span>
+                        </div>
+                        <h3>#{{ c.pk }} — {{ c.title }}</h3>
+                        <p>{{ c.description }}</p>
+                        <div class="cp-item-foot">
+                            <span><i class="ti ti-building-factory-2"></i>{{ c.equipment|default:"بدون معدة" }}</span>
+                            <span><i class="ti ti-calendar"></i>{{ c.created_at|date:"Y/m/d" }}</span>
+                        </div>
+                    </div>
+                </a>
+
+                <div class="mgr-card-actions">
+                    <span class="mgr-reporter" title="{{ c.user.get_full_name|default:c.user.username }}">
+                        <i class="ti ti-user"></i>
+                        {{ c.user.get_full_name|default:c.user.username }}
+                    </span>
+
+                    <form method="post" action="{% url 'complaints:update_status' c.pk %}" class="mgr-quick-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <select name="status" class="mgr-quick-select" aria-label="تغيير الحالة" onchange="this.form.submit()">
+                            {% for val, label in status_choices %}
+                            <option value="{{ val }}" {% if c.status == val %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="cp-card cp-empty">
+            <i class="ti ti-clipboard-check"></i>
+            <h3>لا توجد طلبات صيانة مطابقة</h3>
+            <p>لم يتم العثور على بلاغات صيانة ضمن معايير التصفية الحالية.</p>
+        </div>
+        {% endif %}
+        {% endtimezone %}
+
+    </div>
+</div>
+{% endblock %}

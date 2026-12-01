@@ -1,0 +1,126 @@
+{% load static %}
+{% with vn=request.resolver_match.view_name %}
+<header class="dash-topbar">
+  <div class="container dash-topbar-inner">
+
+    <div class="dash-start">
+
+      <a class="brand" href="{% if user.is_authenticated %}{% if is_platform_owner %}{% url 'home:super_admin' %}{% else %}{% url 'home:dashboard' %}{% endif %}{% else %}{% url 'home:landing' %}{% endif %}">
+        <img src="{% static 'img/logo.png' %}" alt="FactoryTwin Ksa" class="brand-logo-img">
+        <span class="brand-name">FactoryTwin Ksa</span>
+      </a>
+
+      <span class="dash-sep" aria-hidden="true"></span>
+
+      <nav class="dash-nav" aria-label="التنقل الرئيسي">
+        {% if user.is_authenticated %}
+          {% if is_platform_owner %}
+          <a href="{% url 'home:super_admin' %}" {% if vn == 'home:super_admin' %}class="is-active"{% endif %}>الرئيسية</a>
+          {% else %}
+          <a href="{% url 'home:dashboard' %}" {% if vn == 'home:dashboard' %}class="is-active"{% endif %}>الرئيسية</a>
+          <a href="{% url 'home:equipment_list' %}" {% if vn == 'home:equipment_list' %}class="is-active"{% endif %}>المعدات</a>
+          <a href="{% url 'home:alerts' %}" {% if vn == 'home:alerts' %}class="is-active"{% endif %}>التنبيهات</a>
+          {% endif %}
+          {% if can_submit_complaint %}
+          <a href="{% url 'complaints:my_complaints' %}" {% if vn == 'complaints:my_complaints' or vn == 'complaints:detail' %}class="is-active"{% endif %}>بلاغاتي</a>
+          <a href="{% url 'complaints:submit' %}" {% if vn == 'complaints:submit' %}class="is-active"{% endif %}>رفع بلاغ</a>
+          {% endif %}
+          {% if can_manage_complaints %}
+          <a href="{% url 'complaints:manager_list' %}" {% if vn == 'complaints:manager_list' or vn == 'complaints:manager_detail' %}class="is-active"{% endif %}>إدارة البلاغات</a>
+          {% endif %}
+        {% else %}
+          <a href="{% url 'home:landing' %}" {% if vn == 'home:landing' %}class="is-active"{% endif %}>الرئيسية</a>
+        {% endif %}
+      </nav>
+    </div>
+
+    <div class="dash-end">
+      {% if user.is_authenticated %}
+      <div class="dash-user">
+        <button type="button" class="dash-user-btn" id="user-menu-btn" aria-haspopup="true" aria-expanded="false"
+          aria-controls="user-menu">
+          <span class="dash-avatar">{{ user.username|first|upper }}</span>
+          <span class="dash-user-name">{{ user.get_full_name|default:user.username }}</span>
+          <i class="ti ti-chevron-down" aria-hidden="true"></i>
+        </button>
+
+        <div class="dash-menu" id="user-menu" hidden>
+          <a href="{% url 'accounts:profile' %}" class="dash-menu-item">
+            <i class="ti ti-user" aria-hidden="true"></i>
+            الملف الشخصي
+          </a>
+
+          {% if can_manage_complaints %}
+          <a href="{% url 'complaints:manager_list' %}" class="dash-menu-item">
+            <i class="ti ti-settings-automation" aria-hidden="true"></i>
+            إدارة طلبات الصيانة
+          </a>
+          {% endif %}
+
+          {% if is_platform_owner %}
+          <a href="{% url 'home:super_admin' %}" class="dash-menu-item">
+            <i class="ti ti-shield-check" aria-hidden="true"></i>
+            لوحة السوبر أدمن
+          </a>
+          {% endif %}
+
+          <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="dash-menu-item dash-menu-danger">
+              <i class="ti ti-logout" aria-hidden="true"></i>
+              تسجيل الخروج
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <a href="{% url 'home:alerts' %}" class="dash-bell" aria-label="التنبيهات">
+        <i class="ti ti-bell" aria-hidden="true"></i>
+        <span class="dash-bell-text">التنبيهات</span>
+        {% if alerts_count %}
+        <span class="dash-badge">{% if alerts_count > 99 %}99+{% else %}{{ alerts_count }}{% endif %}</span>
+        {% endif %}
+      </a>
+      {% else %}
+      <a href="{% url 'accounts:register' %}" class="btn btn-outline btn-sm">إنشاء حساب</a>
+      <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-sm">تسجيل الدخول</a>
+      {% endif %}
+    </div>
+
+  </div>
+</header>
+{% if user.is_authenticated %}
+<script>
+(function () {
+  // قائمة المستخدم: مستقلة عن dashboard.js عشان تشتغل بكل الصفحات حتى لو انحمّل الملف أكثر من مرة
+  if (window.__hdrMenuBound) return;
+  var btn = document.getElementById('user-menu-btn');
+  var menu = document.getElementById('user-menu');
+  if (!btn || !menu) return;
+  window.__hdrMenuBound = true;
+
+  function setOpen(open) {
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  document.addEventListener('click', function (e) {
+    if (btn.contains(e.target)) {
+      e.stopPropagation();
+      setOpen(menu.hidden);
+    } else if (!menu.hidden && !menu.contains(e.target)) {
+      setOpen(false);
+    }
+  }, true);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !menu.hidden) {
+      setOpen(false);
+      btn.focus();
+    }
+  });
+})();
+</script>
+{% endif %}
+{% endwith %}
+{% include "_breadcrumb.html" %}

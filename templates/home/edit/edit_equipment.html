@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}تعديل معدة{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'home/forms.css' %}">
+<link rel="stylesheet" href="{% static 'css/base.css' %}">
+<style>
+  .frm-section-mb { margin-bottom: 24px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container frm-page">
+
+  <nav class="frm-crumbs" aria-label="مسار التنقل">
+    <a href="{% url 'home:dashboard' %}">الرئيسية</a>
+    <i class="ti ti-chevron-left" aria-hidden="true"></i>
+    <a href="{% url 'home:equipment_list' %}">المعدات</a>
+    <i class="ti ti-chevron-left" aria-hidden="true"></i>
+    <span>تعديل معدة</span>
+  </nav>
+
+  <div class="frm-head">
+    <h1>تعديل معدة</h1>
+    <p>تحديث بيانات المعدة وخط الإنتاج وربط الجهاز الخاص بها.</p>
+  </div>
+
+  {% if messages %}
+  {% for message in messages %}
+  <p class="frm-error" role="alert">{{ message }}</p>
+  {% endfor %}
+  {% endif %}
+
+  <form method="post" id="edit-equipment-form">
+    {% csrf_token %}
+    <p class="frm-error" id="form-error" role="alert" hidden></p>
+
+    <!-- القسم الأول: بيانات المعدة -->
+    <section class="card frm-card frm-section-mb">
+      <h2 class="frm-card-title">بيانات المعدة</h2>
+      <div class="frm-grid">
+        <div class="frm-field">
+          <label for="eq-name">اسم المعدة <span class="frm-req">*</span></label>
+          <input type="text" id="eq-name" name="eq_name" value="{{ equipment.name }}" required>
+        </div>
+        <div class="frm-field">
+          <label for="eq-code">رمز المعدة / الرقم التسلسلي</label>
+          <input type="text" id="eq-code" name="eq_code" value="{{ equipment.code|default:'' }}">
+        </div>
+        <div class="frm-field">
+          <label for="eq-type">نوع المعدة</label>
+          <input type="text" id="eq-type" name="eq_type" value="{{ equipment.equipment_type|default:'' }}">
+        </div>
+        <div class="frm-field">
+          <label for="eq-line">خط الإنتاج</label>
+          <select id="eq-line" name="eq_line">
+            <option value="">بدون خط</option>
+            {% for line in lines %}
+            <option value="{{ line.pk }}" {% if equipment.production_line_id == line.pk %}selected{% endif %}>
+              {{ line.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="frm-field">
+          <label for="eq-location">الموقع داخل المصنع</label>
+          <input type="text" id="eq-location" name="eq_location" value="{{ equipment.location|default:'' }}">
+        </div>
+        <div class="frm-field">
+          <label for="eq-power">القدرة (kW)</label>
+          <input type="number" id="eq-power" name="eq_power" min="0" step="any"
+                 value="{{ equipment.power_kw|default:'' }}">
+        </div>
+        <div class="frm-field">
+          <label for="eq-date">تاريخ التركيب</label>
+          <input type="date" id="eq-date" name="eq_date"
+                 value="{{ equipment.installation_date|date:'Y-m-d' }}">
+        </div>
+      </div>
+    </section>
+
+    <!-- القسم الثاني: ربط الجهاز -->
+    <section class="card frm-card frm-section-mb">
+      <h2 class="frm-card-title">ربط الجهاز</h2>
+      <p class="frm-hint">الجهاز هو وحدة الاتصال اللي ترسل قراءات الحساسات للمنصة.</p>
+      <div class="frm-grid">
+        <div class="frm-field">
+          <label for="dev-id">رقم الجهاز (Device ID / MAC)</label>
+          <input type="text" id="dev-id" name="device_id" value="{{ equipment.device_id|default:'' }}" dir="ltr">
+        </div>
+        <div class="frm-field">
+          <label for="dev-method">طريقة الربط</label>
+          <select id="dev-method" name="device_method">
+            <option value="manual" {% if equipment.device_method == 'manual' or not equipment.device_method %}selected{% endif %}>يدوي (إدخال القراءات يدوياً)</option>
+            <option value="mqtt" {% if equipment.device_method == 'mqtt' %}selected{% endif %}>MQTT</option>
+            <option value="modbus" {% if equipment.device_method == 'modbus' %}selected{% endif %}>Modbus TCP</option>
+            <option value="http" {% if equipment.device_method == 'http' %}selected{% endif %}>HTTP API</option>
+          </select>
+        </div>
+        <div class="frm-field" id="dev-address-wrap" {% if not equipment.device_method or equipment.device_method == 'manual' %}hidden{% endif %}>
+          <label for="dev-address">العنوان أو الموضوع (IP / Topic)</label>
+          <input type="text" id="dev-address" name="device_address" value="{{ equipment.device_address|default:'' }}" dir="ltr">
+        </div>
+      </div>
+    </section>
+
+    <div class="frm-actions">
+      <span class="frm-actions-end">
+        <a href="{% url 'home:equipment_list' %}" class="btn btn-outline">إلغاء</a>
+        <button type="submit" class="btn btn-primary"><i class="ti ti-check" aria-hidden="true"></i> حفظ التعديلات</button>
+      </span>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'home/dashboard.js' %}"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const methodSelect = document.getElementById('dev-method');
+    const addressWrap = document.getElementById('dev-address-wrap');
+    if (methodSelect && addressWrap) {
+      methodSelect.addEventListener('change', function () {
+        addressWrap.hidden = (this.value === 'manual');
+      });
+    }
+  });
+</script>
+{% endblock %}

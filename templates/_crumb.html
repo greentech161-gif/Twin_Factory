@@ -1,0 +1,11 @@
+<div class="container site-crumbs-wrap">
+  <nav class="site-crumbs" aria-label="مسار التنقل">
+    <a href="{{ home_url }}">الرئيسية</a>
+    {% if parent_label %}
+    <i class="ti ti-chevron-left" aria-hidden="true"></i>
+    <a href="{{ parent_url }}">{{ parent_label }}</a>
+    {% endif %}
+    <i class="ti ti-chevron-left" aria-hidden="true"></i>
+    <span aria-current="page">{{ label }}</span>
+  </nav>
+</div>
