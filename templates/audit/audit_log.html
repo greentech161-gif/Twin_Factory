@@ -4,41 +4,79 @@
 {% block title %}سجل التدقيق{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'home/super_admin.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'home/super_admin.css' %}?v=6">
 <link rel="stylesheet" href="{% static 'home/dashboard.css' %}">
-{% endblock %}
+<style>
+    .audit-log-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background-color: #f3f4f6;
+        color: #4b5563;
+        border: 1px solid #e5e7eb;
+    }
 
+    .audit-action-text {
+        font-weight: 500;
+        color: #1f2937;
+    }
+
+    .audit-time-text {
+        color: #4b5563;
+        font-size: 0.9rem;
+        white-space: nowrap;
+    }
+
+    .audit-pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 16px 20px;
+        background-color: #fafbfc;
+        border-top: 1px solid #e5e7eb;
+    }
+    .audit-back-btn {
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
+}
+
+.audit-back-btn:hover {
+    background-color: #f0fdf9;
+    border-color: #1F7A63;
+    color: #1F7A63;
+}
+</style>
+{% endblock %}
 
 {% block content %}
 <div class="sa-container">
-    <div class="sa-header-text d-flex justify-content-between align-items-start flex-wrap gap-3">
-        <div>
+    <div class="sa-header-top mb-4">
+        <div class="sa-header-text">
             <h2 class="fw-bold">سجل التدقيق</h2>
-            <p class="text-muted">جميع العمليات المهمة في النظام: من نفّذها ومتى ({{ total }} عملية)</p>
+            <p class="text-muted mb-0">جميع العمليات المهمة في النظام: من نفّذها ومتى ({{ total }} عملية)</p>
         </div>
-        <a href="{% url 'home:super_admin' %}" class="btn btn-light border rounded-pill px-4 text-dark">
-            العودة للوحة الإدارة
-        </a>
+       <a href="{% url 'home:super_admin' %}" class="btn btn-light border rounded-pill px-4 text-dark audit-back-btn">
+    العودة للوحة الإدارة
+</a>
     </div>
 
     <div class="sa-card mb-5">
-        <div class="p-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-3"
-            style="background-color: #ffffff !important;">
-            <div class="d-flex align-items-center gap-2">
+        <div class="sa-toolbar">
+            <div class="sa-filter-tabs">
                 <a href="?source=all{% if q %}&q={{ q|urlencode }}{% endif %}"
-                    class="btn btn-sm px-4 rounded-pill {% if source == 'all' %}btn-success{% else %}btn-light border text-dark{% endif %}">الكل</a>
+                    class="sa-tab-btn {% if source == 'all' %}is-active{% endif %}">الكل</a>
                 <a href="?source=manual{% if q %}&q={{ q|urlencode }}{% endif %}"
-                    class="btn btn-sm px-4 rounded-pill {% if source == 'manual' %}btn-success{% else %}btn-light border text-dark{% endif %}">يدوي</a>
+                    class="sa-tab-btn {% if source == 'manual' %}is-active{% endif %}">يدوي</a>
                 <a href="?source=auto{% if q %}&q={{ q|urlencode }}{% endif %}"
-                    class="btn btn-sm px-4 rounded-pill {% if source == 'auto' %}btn-success{% else %}btn-light border text-dark{% endif %}">تلقائي</a>
+                    class="sa-tab-btn {% if source == 'auto' %}is-active{% endif %}">تلقائي</a>
             </div>
 
-            <form method="get" class="search-box position-relative" style="min-width: 280px;">
+            <form method="get" class="sa-search-box">
                 <input type="hidden" name="source" value="{{ source }}">
                 <input type="text" name="q" value="{{ q }}"
-                    class="form-control form-control-sm pe-5 ps-3 bg-white text-dark border rounded-pill"
                     placeholder="ابحث بالعملية أو المستخدم">
-                <i class="ti ti-search position-absolute top-50 end-0 translate-middle-y me-3 text-muted"></i>
+                <i class="ti ti-search"></i>
             </form>
         </div>
 
@@ -55,23 +93,28 @@
                 <tbody>
                     {% for log in page %}
                     <tr>
-                        <td>{{ log.action }}</td>
+                        <td class="audit-action-text">{{ log.action }}</td>
                         <td>
-                            {% if log.user_name %}{{ log.user_name }}{% else %}<span class="text-muted">النظام</span>{% endif %}
+                            {% if log.user_name %}
+                                {{ log.user_name }}
+                            {% else %}
+                                <span class="text-muted">النظام</span>
+                            {% endif %}
                         </td>
-                        <td>{% timezone "Asia/Riyadh" %}{{ log.created_at|date:"Y/m/d H:i" }}{% endtimezone %}</td>
+                        <td class="audit-time-text">
+                            {% timezone "Asia/Riyadh" %}{{ log.created_at|date:"Y/m/d H:i" }}{% endtimezone %}
+                        </td>
                         <td>
                             {% if log.source == 'auto' %}
-                            <span class="sa-badge bg-dark-dim text-muted"
-                                style="background-color: #333; color: #aaa;">تلقائي</span>
+                                <span class="sa-badge audit-log-badge">تلقائي</span>
                             {% else %}
-                            <span class="sa-badge bg-success-dim text-success">يدوي</span>
+                                <span class="sa-badge bg-success-dim text-success">يدوي</span>
                             {% endif %}
                         </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="4" class="text-center text-muted p-4">لا توجد عمليات مسجلة</td>
+                        <td colspan="4" class="text-center text-muted py-5">لا توجد عمليات مسجلة</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -79,12 +122,12 @@
         </div>
 
         {% if page.has_other_pages %}
-        <div class="p-3 d-flex justify-content-center align-items-center gap-3">
+        <div class="audit-pagination">
             {% if page.has_previous %}
             <a class="btn btn-sm btn-light border rounded-pill px-4 text-dark"
                 href="?source={{ source }}&q={{ q|urlencode }}&page={{ page.previous_page_number }}">السابق</a>
             {% endif %}
-            <span class="text-muted">صفحة {{ page.number }} من {{ page.paginator.num_pages }}</span>
+            <span class="text-muted small">صفحة {{ page.number }} من {{ page.paginator.num_pages }}</span>
             {% if page.has_next %}
             <a class="btn btn-sm btn-light border rounded-pill px-4 text-dark"
                 href="?source={{ source }}&q={{ q|urlencode }}&page={{ page.next_page_number }}">التالي</a>
