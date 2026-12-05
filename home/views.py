@@ -215,7 +215,7 @@ def dashboard(request):
     if is_platform_owner(request.user):
         return redirect("home:super_admin")
 
-    if not request.user.is_superuser and Factory.objects.filter(user=request.user).count() == 0:
+    if can_add_factory_assets(request.user) and not _accessible_factories(request.user).exists():
         return redirect("home:add_factory")
 
     factories = _accessible_factories(request.user)
