@@ -23,8 +23,6 @@ class AccountLoginView(LoginView):
         role = get_user_role(self.request.user)
         if role == Profile.Role.PLATFORM_OWNER:
             return reverse("home:super_admin")
-        if role == Profile.Role.WORKER:
-            return reverse("complaints:my_complaints")
         return super().get_success_url()
 
 
@@ -58,7 +56,7 @@ def register_view(request):
                 return redirect("home:super_admin")
             if selected_role == Profile.Role.FACTORY_MANAGER:
                 return redirect("home:dashboard")
-            return redirect("complaints:my_complaints")
+            return redirect("home:dashboard")
 
     else:
         form = RegisterForm()
