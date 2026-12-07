@@ -21,7 +21,7 @@
         </div>
         <div class="live-indicator is-unknown" id="connection-indicator" role="status" aria-live="polite">
             <span class="pulse-dot" id="pulse-dot"></span>
-            <span id="connection-status">جارٍ التحقق من الحساس...</span>
+            <span id="connection-status">وضع المحاكاة / غير متصل بالحساس الحي</span>
         </div>
     </div>
 
@@ -420,10 +420,8 @@
         function render(d) {
             if (d.connected) {
                 show('online', 'الحساس متصل ونشط');
-            } else if (d.never_connected) {
-                show('offline', 'لم تصل بيانات بعد');
             } else {
-                show('offline', 'انقطع الاتصال بالحساس (آخر قراءة منذ ' + ago(d.seconds_since) + ')');
+                show('unknown', 'وضع المحاكاة / غير متصل بالحساس الحي');
             }
             renderPrediction(d.prediction);
         }
@@ -444,7 +442,7 @@
         select && select.addEventListener('change', poll);
         refreshBtn && refreshBtn.addEventListener('click', poll);
         document.addEventListener('visibilitychange', poll);
-        setInterval(poll, 5000);
+        // setInterval(poll, 5000);
         poll();
     })();
 </script>
