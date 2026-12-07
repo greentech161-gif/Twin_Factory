@@ -60,7 +60,6 @@ INSTALLED_APPS = [
     'home',
     'audit',
     'complaints',
-    "django_extensions",
 ]
 
 MIDDLEWARE = [
