@@ -229,7 +229,7 @@ def dashboard(request):
         "factories": factories,
         "lines": lines_qs,
         "equipments": equipment_qs,
-        "devices_count": equipment_qs.count() or 14,
+        "devices_count": equipment_qs.count() or 0,
         "monthly_usage": "1,240",
         "equipment_count": equipment_qs.count(),
         "lines_count": lines_qs.count(),
