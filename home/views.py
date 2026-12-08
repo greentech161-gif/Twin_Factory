@@ -22,7 +22,6 @@ from .alerts_views import unread_count
 from .connection import is_connected, mark_offline, mark_seen
 from .models import Alert, Equipment, Factory, ProductionLine, Sensor
 
-
 def _accessible_factories(user):
     if is_platform_owner(user):
         return Factory.objects.all()

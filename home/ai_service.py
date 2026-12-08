@@ -105,7 +105,7 @@ def ask_gemini_assistant(user_message, user=None):
 
     response = generate_with_retry(
         client=client,
-        model="gemini-3.8-flash",
+        model="gemini-3.5-flash-lite",
         contents=final_prompt,
     )
     return response.text
