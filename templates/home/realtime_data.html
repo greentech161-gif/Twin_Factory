@@ -180,10 +180,8 @@
                         <button type="button" aria-pressed="false">رطوبة</button>
                         <button type="button" aria-pressed="false">ضغط</button>
                     </div>
-                    <div
-                        class="chart-placeholder d-flex flex-column align-items-center justify-content-center text-muted rounded">
-                        <i class="ti ti-chart-area-line fs-1 mb-2 opacity-50"></i>
-                        <p class="mb-0">مساحة الرسم البياني (سيتم تفعيلها برمجياً لاحقاً)</p>
+                    <div class="chart-box" style="position: relative; height: 260px; width: 100%;">
+                        <canvas id="rt-sensor-chart" aria-label="المخطط الزمني لقراءات المعدة"></canvas>
                     </div>
                 </div>
 
@@ -280,6 +278,74 @@
 
 {% block extra_js %}
 <script src="{% static 'home/dashboard.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- chart box -->
+ <script>
+    (function () {
+        var canvas = document.getElementById('rt-sensor-chart');
+        var eqSelect = document.getElementById('equipment-select');
+        var segButtons = document.querySelectorAll('.rt-segment button');
+        if (!canvas || typeof Chart === 'undefined') return;
+
+        var metrics = {
+            'حرارة': { label: 'درجة الحرارة (°C)', unit: '°C', color: '#1F7A63', base: [38.5, 39.2, 40.4, 41.8, 43.0, 45.2] },
+            'رطوبة': { label: 'مستوى الرطوبة (%)', unit: '%', color: '#2563EB', base: [30.5, 31.0, 31.4, 31.8, 32.2, 32.0] },
+            'ضغط':  { label: 'مستوى الضغط (Bar)', unit: 'Bar', color: '#D97706', base: [2.2, 2.3, 2.3, 2.4, 2.4, 2.4] }
+        };
+
+        var labels = ['منذ 25 د', 'منذ 20 د', 'منذ 15 د', 'منذ 10 د', 'منذ 5 د', 'الآن'];
+        var currentMetric = 'حرارة';
+
+        function getSeries(metricKey) {
+            var cfg = metrics[metricKey] || metrics['حرارة'];
+            var eqOffset = ((parseInt(eqSelect && eqSelect.value, 10) || 1) % 5) * 0.4;
+            return cfg.base.map(function (v) { return Number((v + eqOffset).toFixed(1)); });
+        }
+
+        var chart = new Chart(canvas.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: metrics[currentMetric].label,
+                    data: getSeries(currentMetric),
+                    borderColor: metrics[currentMetric].color,
+                    backgroundColor: 'rgba(31, 122, 99, 0.12)',
+                    borderWidth: 2.5,
+                    tension: 0.35,
+                    fill: true,
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: true } },
+                scales: { y: { beginAtZero: false } }
+            }
+        });
+
+        function refreshChart() {
+            var cfg = metrics[currentMetric] || metrics['حرارة'];
+            chart.data.datasets[0].label = cfg.label;
+            chart.data.datasets[0].borderColor = cfg.color;
+            chart.data.datasets[0].data = getSeries(currentMetric);
+            chart.update();
+        }
+
+        segButtons.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                currentMetric = btn.textContent.trim();
+                refreshChart();
+            });
+        });
+
+        eqSelect && eqSelect.addEventListener('change', refreshChart);
+    })();
+</script>
+
+<!-- cascade filter: factory -> production line -> equipment -->
 <script>
     (function () {
         var f = document.getElementById('factory-select');
@@ -337,6 +403,7 @@
     })();
 </script>
 
+<!-- UI controls: Tabs, metric switcher, and alert acknowledgments -->
 <script>
     (function () {
         var tabs = document.querySelectorAll('[data-rt-tab]');
@@ -376,6 +443,7 @@
     })();
 </script>
 
+<!-- Sensor connection status & failure prediction poller -->
 <script>
     (function () {
         var API = "{% url 'home:realtime_status_api' %}";
