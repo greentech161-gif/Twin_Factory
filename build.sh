@@ -9,3 +9,7 @@ python manage.py migrate
 if [[ -n "${DJANGO_SUPERUSER_USERNAME:-}" ]]; then
   python manage.py createsuperuser --no-input || true
 fi
+
+if [[ "${SEED_DEMO:-}" == "1" ]]; then
+  python manage.py seed_demo || true
+fi
